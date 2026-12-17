@@ -285,14 +285,19 @@ function render() {
   filtered.sort((a, b) => {
     let va, vb;
     switch(sortCol) {
-      case 'danger': va = dOrder[a.danger]||4; vb = dOrder[b.danger]||4; break;
+      case 'danger': va = dOrder[a.danger]??4; vb = dOrder[b.danger]??4; break;
       case 'source': case 'name': va = a[sortCol]; vb = b[sortCol]; return sortDir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      case 'delta': va = a.live_seeders >= 0? a.live_seeders - a.old_seeders: null;vb = b.live_seeders >= 0? b.live_seeders - b.old_seeders: null;
+  break;
       default: va = a[sortCol]; vb = b[sortCol];
     }
-    if (sortCol !== 'danger') {
-      if (va < 0) va = sortDir==='asc' ? 1e9 : -1e9;
-      if (vb < 0) vb = sortDir==='asc' ? 1e9 : -1e9;
-    }
+  if (va === null || va === undefined || !Number.isFinite(va)) {
+    va = sortDir === 'asc' ? Infinity : -Infinity;
+  }
+
+  if (vb === null || vb === undefined || !Number.isFinite(vb)) {
+    vb = sortDir === 'asc' ? Infinity : -Infinity;
+  }
     return sortDir==='asc' ? va - vb : vb - va;
   });
 
@@ -325,7 +330,7 @@ function renderPage() {
       <td>${r.old_seeders} ${dc}</td>
       <td>${r.data_size_gb}</td>
       <td>${r.anna_score >= 0 ? r.anna_score.toFixed(1) : '—'}</td>
-      <td>${r.source}</td>
+      <td>${esc(String(r.source ?? ''))}</td>
       <td class="name-col" title="${esc(r.name)}">${esc(r.name)}</td>
       <td><button class="mag" onclick="cpMag(this,${i})">copy</button></td>
     </tr>`;
@@ -348,7 +353,7 @@ function setSort(col) {
 
 document.getElementById('f-sort').addEventListener('change', function() {
   const v = this.value.split('_');
-  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
+  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb'}[v[0]] || v[0];
   sortDir = v[1];
   render();
 });
