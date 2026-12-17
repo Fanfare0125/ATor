@@ -24,13 +24,13 @@ a:hover { text-decoration: underline; }
    into the dead space under the shorter stats. */
 .header-row {
   display: grid;
-  grid-template-columns: auto auto minmax(280px, 1fr);
+  grid-template-columns: auto 1fr minmax(250px, 380px);
   grid-template-rows: auto auto;
   grid-template-areas:
     "title    stats     help"
     "seedgen  seedgen   help";
-  gap: 8px 450px;
-  margin-bottom: 10px;
+  gap: 8px 16px;
+  margin-bottom: 16px;
   align-items: start;
 }
 .header { grid-area: title; min-width: 240px; align-self: start; }
@@ -41,12 +41,12 @@ a:hover { text-decoration: underline; }
 
 /* Stats */
 .stats-grid { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
-.stats-wrap { grid-area: stats; display: flex; gap: 150px; flex-wrap: wrap; align-self: start; }
+.stats-wrap { grid-area: stats; display: flex; gap: 24px; align-self: start; justify-self: center; }
 .stats-section { display: flex; flex-direction: column; gap: 4px; }
-.stats-torrents { align-items: center; }
-.stats-terabytes { align-items: center; }
-.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: left; }
-.stat-card { background: var(--bg2); border: 1px solid var(--critwhite); border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 80px; }
+.stats-torrents { }
+.stats-terabytes { }
+.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: center; }
+.stat-card { background: var(--bg2); border: 1px solid var(--critwhite); border-radius: 6px; padding: 6px 8px; text-align: center; min-width: 60px; }
 .stat-card .num { font-size: 20px; font-weight: 700; line-height: 1.2; }
 .stat-card .lbl { color: var(--text2); font-size: 12px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
 .stat-card.dead { border-color: var(--critred); }
@@ -146,17 +146,6 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 .help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 10px; }
 
 /* Responsive */
-@media (max-width: 1200px) {
-  .header-row {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "title"
-      "stats"
-      "seedgen"
-      "help";
-  }
-  .stats-wrap { gap: 16px; }
-}
 @media (max-width: 768px) {
   .header-row {
     grid-template-columns: 1fr;
