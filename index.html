@@ -408,7 +408,7 @@ function render() {
   filtered.sort((a, b) => {
     let va, vb;
     switch(sortCol) {
-      case 'danger': va = dOrder[a.danger]||4; vb = dOrder[b.danger]||4; break;
+      case 'danger': va = dOrder[a.danger]??4; vb = dOrder[b.danger]??4; break;
       case 'change':
         va = a.live_seeders >= 0 ? a.live_seeders - (a.prev_seeders !== undefined ? a.prev_seeders : a.live_seeders) : -1e9;
         vb = b.live_seeders >= 0 ? b.live_seeders - (b.prev_seeders !== undefined ? b.prev_seeders : b.live_seeders) : -1e9;
