@@ -24,7 +24,7 @@ a:hover { text-decoration: underline; }
    into the dead space under the shorter stats. */
 .header-row {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(280px, 1fr);
   grid-template-rows: auto auto;
   grid-template-areas:
     "title    stats     help"
@@ -146,6 +146,15 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 .help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 10px; }
 
 /* Responsive */
+@media (max-width: 1200px) {
+  .header-row {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "title    title"
+      "stats    help"
+      "seedgen  seedgen";
+  }
+}
 @media (max-width: 768px) {
   .header-row {
     grid-template-columns: 1fr;
