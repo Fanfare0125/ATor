@@ -16,18 +16,19 @@ a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .container { padding: 20px; }
 
-/* Header */
-.header { margin-bottom: 20px; }
-.header h1 { font-size: 26px; margin-bottom: 4px; }
+/* Header + Stats row */
+.header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.header { flex: 0 1 auto; min-width: 280px; }
+.header h1 { font-size: 24px; margin-bottom: 2px; white-space: nowrap; }
 .header h1 span { color: var(--red); }
-.subtitle { color: var(--text2); font-size: 14px; margin-bottom: 4px; }
-.scrape-time { color: var(--text2); font-size: 12px; }
+.subtitle { color: var(--text2); font-size: 13px; margin-bottom: 2px; }
+.scrape-time { color: var(--text1); font-size: 15px; }
 
 /* Stats */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; margin-bottom: 16px; }
-.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 8px; text-align: center; }
-.stat-card .num { font-size: 26px; font-weight: 700; line-height: 1.2; }
-.stat-card .lbl { color: var(--text2); font-size: 11px; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stats-grid { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 80px; }
+.stat-card .num { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.stat-card .lbl { color: var(--text2); font-size: 9px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
 .stat-card.dead .num { color: var(--red); }
 .stat-card.critical .num { color: var(--orange); }
 .stat-card.endangered .num { color: var(--yellow); }
@@ -108,31 +109,31 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 </head>
 <body>
 <div class="container">
-  <div class="header">
-    <h1><span>&#9760;</span> ATor — Torrent Swarm Triage</h1>
-    <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm. Tracking <span id="h-total">—</span> torrents across the decentralized backup.</div>
-    <div class="scrape-time">Last Update: <span id="h-time">loading…</span> · Data from Dec 10 2026 combined torrent catalog (25,386 entries)</div>
-  </div>
-
-  <div class="stats-grid" id="stats-grid">
-    <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total Torrents</div></div>
-    <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead (0 seeders)</div></div>
-    <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical (1–2)</div></div>
-    <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered (3–5)</div></div>
-    <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy (>5)</div></div>
-    <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">TB Dead</div></div>
-    <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">TB Critical</div></div>
-  </div>
-
-  <div class="help-box">
-    <h3>How to help save the archive</h3>
-    <ol>
-      <li>Find a torrent below marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
-      <li>Click <strong>copy</strong> to grab its magnet link</li>
-      <li>Paste the magnet link into your torrent client (qBittorrent, Transmission, Deluge, etc.)</li>
-      <li>Keep seeding. Every seeder matters</li>
-    </ol>
-    <p style="margin-top:8px;color:var(--text2)">Want to refresh the data? Clone <a href="https://github.com/Project-ELYX/ATor">the repo</a>, run <code>python3 scrape_swarm.py</code>, and submit a PR with the updated JSON.</p>
+  <div class="header-row">
+    <div class="header">
+      <h1><span>&#9760;</span> ATor — Torrent Swarm Triage</h1>
+      <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm.</div>
+      <div class="scrape-time">Last scrape: <span id="h-time">loading…</span> · <span id="h-total">—</span> torrents</div>
+    </div>
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
+      <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
+      <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
+      <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
+      <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
+      <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">TB Dead</div></div>
+      <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">TB Crit</div></div>
+    </div>
+    <div class="help-box">
+      <h3>How to help save the archive</h3>
+      <ol>
+        <li>Find a torrent below marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
+        <li>Click <strong>copy</strong> to grab its magnet link</li>
+        <li>Paste the magnet link into your torrent client (qBittorrent, Transmission, Deluge, etc.)</li>
+        <li>Keep seeding. Every seeder matters</li>
+      </ol>
+      <p style="margin-top:8px;color:var(--text2)">Want to refresh the data? Clone <a href="https://github.com/Project-ELYX/ATor">the repo</a>, run <code>python3 scrape_swarm.py</code>, and submit a PR with the updated JSON.</p>
+    </div>
   </div>
 
   <div class="controls">
