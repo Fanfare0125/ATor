@@ -1,0 +1,110 @@
+# Anna's Archive metadata torrents — alive seeders only
+# 35 torrents, 577 GB total
+# Sorted: best-seeded first
+# Paste magnet links into qBittorrent
+
+# annas_archive_meta__aacid__chinese_architecture_records__20241229T135101Z--20241229T135101Z.jsonl.seekable.zst.torrent (0.0 GB, 859 seeders)
+magnet:?xt=urn:btih:b3264f467e6dc7085122f9360b1ce4d1ef641b3e&dn=annas_archive_meta__aacid__chinese_architecture_records__20241229T135101Z--20241229T135101Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__bloomsbury_records__20241229T215714Z--20241229T215714Z.jsonl.seekable.zst.torrent (0.0 GB, 298 seeders)
+magnet:?xt=urn:btih:2214a45b9a55bb82ea9cbaacab7b27dba8bb6b25&dn=annas_archive_meta__aacid__bloomsbury_records__20241229T215714Z--20241229T215714Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__huawen_library_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 259 seeders)
+magnet:?xt=urn:btih:109e3a31fdc611e4b42a8a39ab53fdee80452ead&dn=annas_archive_meta__aacid__huawen_library_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__ptpress_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 213 seeders)
+magnet:?xt=urn:btih:4aaa1667d67e14c4418edb72c7e30a4d4e86de7e&dn=annas_archive_meta__aacid__ptpress_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__twlibrary_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 207 seeders)
+magnet:?xt=urn:btih:bf48f7579a172693b15a96eb003b1614753509fe&dn=annas_archive_meta__aacid__twlibrary_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__newsarch_magz_records__20241229T121250Z--20241229T121250Z.jsonl.seekable.zst.torrent (0.0 GB, 150 seeders)
+magnet:?xt=urn:btih:bd98e8b5e89f1d458c454857ed147236c153f2af&dn=annas_archive_meta__aacid__newsarch_magz_records__20241229T121250Z--20241229T121250Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__wanfang_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 149 seeders)
+magnet:?xt=urn:btih:81c9ad19934444499716ccff20ae49625c423db2&dn=annas_archive_meta__aacid__wanfang_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__czech_oo42hcks_records__20240917T175820Z--20240917T175820Z.jsonl.seekable.zst.torrent (0.0 GB, 126 seeders)
+magnet:?xt=urn:btih:8649f0a72f1bc72a31793140d0e4326c246367d9&dn=annas_archive_meta__aacid__czech_oo42hcks_records__20240917T175820Z--20240917T175820Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__sciencereading_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 110 seeders)
+magnet:?xt=urn:btih:5f89e773cdd53c1a7a2e050a7d56ae9a3808c286&dn=annas_archive_meta__aacid__sciencereading_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__sklib_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 99 seeders)
+magnet:?xt=urn:btih:1cca4e1b349132544fdf7ca469f4a658d03a3199&dn=annas_archive_meta__aacid__sklib_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__airitibooks_records__20241228T170208Z--20241228T170208Z.jsonl.seekable.zst.torrent (0.0 GB, 62 seeders)
+magnet:?xt=urn:btih:4db9759480d5767881d4eca1b59522d282f7750e&dn=annas_archive_meta__aacid__airitibooks_records__20241228T170208Z--20241228T170208Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__zjjd_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 36 seeders)
+magnet:?xt=urn:btih:ff06158f51eb5ad3aca4c09bdbc120dfa38eaf71&dn=annas_archive_meta__aacid__zjjd_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__shukui_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent (0.0 GB, 33 seeders)
+magnet:?xt=urn:btih:4b1499ab02712a670221f0473b1780a702b06e09&dn=annas_archive_meta__aacid__shukui_records__20251108T000000Z--20251108T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__gbooks_records__20240920T051416Z--20240920T051416Z.jsonl.seekable.zst.torrent (10.2 GB, 23 seeders)
+magnet:?xt=urn:btih:5567f4b46e82ce9e5f02da70ade7991fdcbd84f0&dn=annas_archive_meta__aacid__gbooks_records__20240920T051416Z--20240920T051416Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__hentai_records__20241229T110308Z--20251010T000000Z.jsonl.seekable.zst.torrent (0.1 GB, 22 seeders)
+magnet:?xt=urn:btih:460f743e0122f5fa36a16a702ccbbdf171efba71&dn=annas_archive_meta__aacid__hentai_records__20241229T110308Z--20251010T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__magzdb_records__20240906T130340Z--20240906T130340Z.jsonl.seekable.zst.torrent (0.1 GB, 20 seeders)
+magnet:?xt=urn:btih:01adc4e20eb0def227acf27f4db53fbb93ca4d27&dn=annas_archive_meta__aacid__magzdb_records__20240906T130340Z--20240906T130340Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__worldcat__20250804T000000Z--20250804T000000Z.jsonl.seekable.zst.torrent (281.6 GB, 19 seeders)
+magnet:?xt=urn:btih:bc0d018cceec871b8c8f4e8a331bea10960b2b7d&dn=annas_archive_meta__aacid__worldcat__20250804T000000Z--20250804T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__motw_records__20251201T000000Z--20251201T000000Z.jsonl.seekable.zst.torrent (0.1 GB, 17 seeders)
+magnet:?xt=urn:btih:5f3ce7a4860269d61a58ad1e52e4ff5dd65a283d&dn=annas_archive_meta__aacid__motw_records__20251201T000000Z--20251201T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250610T193849Z.jsonl.seekable.zst.torrent (0.6 GB, 16 seeders)
+magnet:?xt=urn:btih:c4fdcc09262648957f000cdcadcddaf942514944&dn=annas_archive_meta__aacid__hathitrust_files__20250227T120812Z--20250610T193849Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20251102T000000Z.jsonl.seekable.zst.torrent (38.1 GB, 16 seeders)
+magnet:?xt=urn:btih:55b6c0e07afc4b385a1d22c76afcb2873b3327ff&dn=annas_archive_meta__aacid__duxiu_records__20240130T000000Z--20251102T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# isbndb_2022_09.torrent (4.4 GB, 15 seeders)
+magnet:?xt=urn:btih:086254d4009c960d100fb5a1ec31736e82373d8b&dn=isbndb_2022_09.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__cerlalc_records__20240918T044206Z--20240918T044206Z.jsonl.seekable.zst.torrent (0.1 GB, 13 seeders)
+magnet:?xt=urn:btih:59511dbfa0dde1416a18ba45361e0fdc905c95f3&dn=annas_archive_meta__aacid__cerlalc_records__20240918T044206Z--20240918T044206Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__isbngrp_records__20240920T194930Z--20240920T194930Z.jsonl.seekable.zst.torrent (0.2 GB, 11 seeders)
+magnet:?xt=urn:btih:2cbe9f39b367ccf13d05ab2ed33772f4519e29ea&dn=annas_archive_meta__aacid__isbngrp_records__20240920T194930Z--20240920T194930Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__nexusstc_records__20240516T125708Z--20240516T210100Z.jsonl.seekable.zst.torrent (60.4 GB, 10 seeders)
+magnet:?xt=urn:btih:a9ae7614bae0b96d76d467f92e40c91aebadaf1c&dn=annas_archive_meta__aacid__nexusstc_records__20240516T125708Z--20240516T210100Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas-archive-ia-2023-06-files.csv.gz.torrent (0.2 GB, 9 seeders)
+magnet:?xt=urn:btih:c61597d064741a118704f794e7e476063ba45704&dn=annas-archive-ia-2023-06-files.csv.gz.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__torrents_byteoffsets_records__20250712T225427Z--20250712T225427Z.jsonl.seekable.zst.torrent (4.5 GB, 8 seeders)
+magnet:?xt=urn:btih:c8d8a82d0770a5c284b392c2e0d479f6e1fb0865&dn=annas_archive_meta__aacid__torrents_byteoffsets_records__20250712T225427Z--20250712T225427Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__goodreads_records__20240913T115838Z--20240913T115838Z.jsonl.seekable.zst.torrent (8.3 GB, 8 seeders)
+magnet:?xt=urn:btih:6f89b5983809eccceb6a87883c31e0a49b8fbb63&dn=annas_archive_meta__aacid__goodreads_records__20240913T115838Z--20240913T115838Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__trantor_records__20240911T134314Z--20240911T134314Z.jsonl.seekable.zst.torrent (0.2 GB, 7 seeders)
+magnet:?xt=urn:btih:5c96757ed8255d516d4398f7de9e3c9f84634e3a&dn=annas_archive_meta__aacid__trantor_records__20240911T134314Z--20240911T134314Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20250127T144745Z.jsonl.seekable.zst.torrent (0.3 GB, 7 seeders)
+magnet:?xt=urn:btih:2582d586211f18f6fae2ee0399b40247f0ec6c47&dn=annas_archive_meta__aacid__duxiu_files__20240613T170516Z--20250127T144745Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20241105T003058Z.jsonl.seekable.zst.torrent (0.3 GB, 7 seeders)
+magnet:?xt=urn:btih:e79fc533a265365815fd431f6f382d659486bdb3&dn=annas_archive_meta__aacid__ia2_acsmpdf_files__20231008T203648Z--20241105T003058Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__zhizhen_records__20260215T000000Z--20260215T000000Z.jsonl.seekable.zst.torrent (156.5 GB, 7 seeders)
+magnet:?xt=urn:btih:030e2bde8ac281ac282c0d4408b8e25b05050b7b&dn=annas_archive_meta__aacid__zhizhen_records__20260215T000000Z--20260215T000000Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__ebscohost_records__20240823T161729Z--Wk44RExtNXgJ3346eBgRk9.jsonl.seekable.zst.torrent (1.5 GB, 5 seeders)
+magnet:?xt=urn:btih:87aae7beede5ca599f525de3cc36305244b206a1&dn=annas_archive_meta__aacid__ebscohost_records__20240823T161729Z--Wk44RExtNXgJ3346eBgRk9.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__rgb_records__20240919T161201Z--20240919T161201Z.jsonl.seekable.zst.torrent (1.9 GB, 5 seeders)
+magnet:?xt=urn:btih:7e34e45f482d1f3e53acf208bf3fb9e41620f815&dn=annas_archive_meta__aacid__rgb_records__20240919T161201Z--20240919T161201Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__libby_records__20240911T184811Z--20240911T184811Z.jsonl.seekable.zst.torrent (6.1 GB, 5 seeders)
+magnet:?xt=urn:btih:87bb7fd98f8bba4169b4eff77d33b39d4b2370dd&dn=annas_archive_meta__aacid__libby_records__20240911T184811Z--20240911T184811Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+
+# annas_archive_meta__aacid__kulturpass_records__20241229T210957Z--20241229T210957Z.jsonl.seekable.zst.torrent (1.3 GB, 4 seeders)
+magnet:?xt=urn:btih:b9e05c23a9d9b7f210daf7bb2c193ee3f95e14a8&dn=annas_archive_meta__aacid__kulturpass_records__20241229T210957Z--20241229T210957Z.jsonl.seekable.zst.torrent&tr=udp://tracker.opentrackr.org:1337/announce
+

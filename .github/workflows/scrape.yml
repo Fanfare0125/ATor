@@ -30,7 +30,7 @@ jobs:
       # 3 - Run the scraper
       # Query UDP tracker for every torrent's live seeder/leecher count. ~ 2 minutes for 25k torrents.
       - name: Run scraper
-        run: python3 scrape_swarm.py
+        run: python3 scrape_swarm.py torrentlist_combined.json
         timeout-minutes: 10
 
       # 4 - Regenerate the JSON; read CSV from num 3, carry forward prev_seeders from the existing JSON for change tracking, write fresh swarm_triage.json with updated stats and timestamp.
