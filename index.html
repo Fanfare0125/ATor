@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATor — Torrent Swarm Triage</title>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
+  --text: #e6edf3; --text2: #8b949e; --red: #f85149; --orange: #d29922;
+  --yellow: #e3b341; --green: #3fb950; --blue: #58a6ff; --purple: #bc8cff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.container { padding: 20px; }
+
+/* Header */
+.header { margin-bottom: 20px; }
+.header h1 { font-size: 26px; margin-bottom: 4px; }
+.header h1 span { color: var(--red); }
+.subtitle { color: var(--text2); font-size: 14px; margin-bottom: 4px; }
+.scrape-time { color: var(--text2); font-size: 12px; }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; margin-bottom: 16px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 8px; text-align: center; }
+.stat-card .num { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.stat-card .lbl { color: var(--text2); font-size: 11px; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card.dead .num { color: var(--red); }
+.stat-card.critical .num { color: var(--orange); }
+.stat-card.endangered .num { color: var(--yellow); }
+.stat-card.healthy .num { color: var(--green); }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+.controls select, .controls input {
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+  padding: 5px 8px; border-radius: 6px; font-size: 13px; outline: none;
+}
+.controls select:focus, .controls input:focus { border-color: var(--blue); }
+.btn { background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 600; }
+.btn:hover { border-color: var(--blue); color: var(--blue); }
+.btn-primary { background: var(--blue); color: #fff; border: none; }
+.btn-primary:hover { background: #4090e0; }
+.search-box { min-width: 180px; }
+
+/* Count line */
+.count-line { color: var(--text2); font-size: 12px; margin-bottom: 6px; }
+
+/* Table */
+.table-wrap { overflow-x: auto; max-height: calc(100vh - 340px); overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; min-width: 900px; }
+thead { position: sticky; top: 0; z-index: 2; }
+th { background: var(--bg2); padding: 8px 6px; text-align: left; font-size: 11px; color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; border-bottom: 2px solid var(--border); text-transform: uppercase; letter-spacing: 0.3px; }
+th:hover { color: var(--text); }
+th.sort-asc::after { content: ' ▲'; color: var(--blue); }
+th.sort-desc::after { content: ' ▼'; color: var(--blue); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--border); font-size: 13px; white-space: nowrap; }
+td.name-col { white-space: normal; word-break: break-all; max-width: 350px; font-size: 12px; }
+tr:hover { background: var(--bg2); }
+tr.danger-dead { border-left: 3px solid var(--red); }
+tr.danger-critical { border-left: 3px solid var(--orange); }
+tr.danger-endangered { border-left: 3px solid var(--yellow); }
+tr.danger-healthy { border-left: 3px solid var(--green); }
+
+/* Badges */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge-dead { background: #f8514922; color: var(--red); }
+.badge-critical { background: #d2992222; color: var(--orange); }
+.badge-endangered { background: #e3b34122; color: var(--yellow); }
+.badge-healthy { background: #3fb95022; color: var(--green); }
+.badge-unknown { background: var(--bg3); color: var(--text2); }
+
+/* Delta */
+.delta-neg { color: var(--red); font-size: 11px; }
+.delta-pos { color: var(--green); font-size: 11px; }
+.delta-zero { color: var(--text2); font-size: 11px; }
+
+/* Magnet button */
+.mag { background: none; border: 1px solid var(--border); color: var(--blue); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+.mag:hover { background: var(--bg3); }
+.mag.ok { color: var(--green); border-color: var(--green); }
+
+/* Loading */
+.loading { text-align: center; padding: 60px 20px; color: var(--text2); }
+.loading .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Footer */
+.footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 12px; line-height: 1.6; }
+
+/* How to help */
+.help-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; }
+.help-box h3 { font-size: 14px; margin-bottom: 6px; color: var(--text); }
+.help-box ol { padding-left: 20px; }
+.help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .stats-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .stat-card .num { font-size: 20px; }
+  .controls { flex-direction: column; }
+  .controls select, .controls input, .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><span>&#9760;</span> ATor — Torrent Swarm Triage</h1>
+    <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm. Tracking <span id="h-total">—</span> torrents across the decentralized backup.</div>
+    <div class="scrape-time">Last Update: <span id="h-time">loading…</span> · Data from Dec 10 2026 combined torrent catalog (25,386 entries)</div>
+  </div>
+
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total Torrents</div></div>
+    <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead (0 seeders)</div></div>
+    <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical (1–2)</div></div>
+    <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered (3–5)</div></div>
+    <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy (>5)</div></div>
+    <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">TB Dead</div></div>
+    <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">TB Critical</div></div>
+  </div>
+
+  <div class="help-box">
+    <h3>How to help save the archive</h3>
+    <ol>
+      <li>Find a torrent below marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
+      <li>Click <strong>copy</strong> to grab its magnet link</li>
+      <li>Paste the magnet link into your torrent client (qBittorrent, Transmission, Deluge, etc.)</li>
+      <li>Keep seeding. Every seeder matters</li>
+    </ol>
+    <p style="margin-top:8px;color:var(--text2)">Want to refresh the data? Clone <a href="https://github.com/Project-ELYX/ATor">the repo</a>, run <code>python3 scrape_swarm.py</code>, and submit a PR with the updated JSON.</p>
+  </div>
+
+  <div class="controls">
+    <input type="text" class="search-box" id="f-search" placeholder="Search by name…" oninput="render()">
+    <select id="f-danger" onchange="render()">
+      <option value="">All Danger Levels</option>
+      <option value="dead">Dead (0)</option>
+      <option value="critical">Critical (1–2)</option>
+      <option value="endangered">Endangered (3–5)</option>
+      <option value="healthy">Healthy (>5)</option>
+    </select>
+    <select id="f-source" onchange="render()"><option value="">All Sources</option></select>
+    <select id="f-type" onchange="render()">
+      <option value="">All Types</option>
+      <option value="content">Content Only</option>
+      <option value="metadata">Metadata Only</option>
+    </select>
+    <input type="number" id="f-min" placeholder="Min GB" style="width:85px" oninput="render()">
+    <input type="number" id="f-max" placeholder="Max GB" style="width:85px" oninput="render()">
+    <input type="number" id="f-anna-min" placeholder="Min Score" step="any" style="width:95px" oninput="render()">
+    <input type="number" id="f-anna-max" placeholder="Max Score" step="any" style="width:95px" oninput="render()">
+    <select id="f-sort" onchange="render()">
+      <option value="seeders_asc">Seeders ↑ (most urgent)</option>
+      <option value="seeders_desc">Seeders ↓</option>
+      <option value="anna_asc">Anna's Formula ↑</option>
+      <option value="size_desc">Size ↓ (largest first)</option>
+      <option value="size_asc">Size ↑ (smallest first)</option>
+      <option value="delta_asc">Delta ↑ (biggest drop)</option>
+    </select>
+    <button class="btn" onclick="exportMagnets()">&#128279; Export Magnets</button>
+    <button class="btn" onclick="exportCSV()">&#128190; Export CSV</button>
+  </div>
+
+  <div class="count-line" id="count-line"></div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Loading torrent data…</div>
+  </div>
+
+  <div class="table-wrap" id="table-wrap" style="display:none">
+    <table>
+      <thead><tr>
+        <th onclick="setSort('danger')">Status</th>
+        <th onclick="setSort('live_seeders')">Seeders</th>
+        <th onclick="setSort('live_leechers')">Leechers</th>
+        <th onclick="setSort('old_seeders')">Old</th>
+        <th onclick="setSort('data_size_gb')">Size GB</th>
+        <th onclick="setSort('anna_score')">Anna Score</th>
+        <th onclick="setSort('source')">Source</th>
+        <th onclick="setSort('name')">Name</th>
+        <th>Magnet</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <strong>ATor</strong> — Helping to preserve humanity's library, one torrent at a time.<br>
+    Seeding formula: <code>(seeders + 0.1 × leechers) × size_fraction + random(0, 2)</code> — from Anna's Archive torrent page.<br>
+    Tool: <a href="https://github.com/Project-ELYX/ATor">github.com/Project-ELYX/ATor</a> · Data: Anna's Archive combined torrent catalog (Dec 10 2026)
+  </div>
+</div>
+
+<script>
+const DATA_URL = 'swarm_triage.json';
+let allRows = [], filtered = [], sortCol = 'live_seeders', sortDir = 'asc';
+const PAGE = 300;
+let shown = 0;
+
+async function init() {
+  try {
+    const r = await fetch(DATA_URL);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    allRows = d.rows;
+    const s = d.stats;
+
+    document.getElementById('h-total').textContent = s.total.toLocaleString();
+    document.getElementById('h-time').textContent = d.stats.scrape_time || 'unknown';
+    document.getElementById('s-total').textContent = s.total.toLocaleString();
+    document.getElementById('s-dead').textContent = s.dead.toLocaleString();
+    document.getElementById('s-critical').textContent = s.critical.toLocaleString();
+    document.getElementById('s-endangered').textContent = s.endangered.toLocaleString();
+    document.getElementById('s-healthy').textContent = s.healthy.toLocaleString();
+    document.getElementById('s-dead-tb').textContent = s.dead_tb;
+    document.getElementById('s-crit-tb').textContent = s.critical_tb;
+
+    // Populate source dropdown
+    const sources = [...new Set(allRows.map(r => r.source))].sort();
+    const sel = document.getElementById('f-source');
+    sources.forEach(src => { const o = document.createElement('option'); o.value = src; o.textContent = src; sel.appendChild(o); });
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('table-wrap').style.display = '';
+    render();
+  } catch(e) {
+    document.getElementById('loading').innerHTML = '<div style="color:var(--red)">Failed to load data: ' + e.message + '</div><div style="margin-top:8px">Make sure swarm_triage.json is in the same directory.</div>';
+  }
+}
+
+function render() {
+  const danger = document.getElementById('f-danger').value;
+  const source = document.getElementById('f-source').value;
+  const type = document.getElementById('f-type').value;
+  const minGB = parseFloat(document.getElementById('f-min').value) || 0;
+  const maxGB = parseFloat(document.getElementById('f-max').value) || Infinity;
+  const annaMin = parseFloat(document.getElementById('f-anna-min').value);
+  const annaMax = parseFloat(document.getElementById('f-anna-max').value);
+  const hasAnnaMin = !isNaN(annaMin);
+  const hasAnnaMax = !isNaN(annaMax);
+  const search = document.getElementById('f-search').value.toLowerCase();
+
+  filtered = allRows.filter(r => {
+    if (danger && r.danger !== danger) return false;
+    if (source && r.source !== source) return false;
+    if (type === 'content' && r.is_metadata) return false;
+    if (type === 'metadata' && !r.is_metadata) return false;
+    if (r.data_size_gb < minGB || r.data_size_gb > maxGB) return false;
+    if (hasAnnaMin && (r.anna_score < 0 || r.anna_score < annaMin)) return false;
+    if (hasAnnaMax && (r.anna_score < 0 || r.anna_score > annaMax)) return false;
+    if (search && !r.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const dOrder = {dead:0,critical:1,endangered:2,healthy:3,unknown:4};
+  filtered.sort((a, b) => {
+    let va, vb;
+    switch(sortCol) {
+      case 'danger': va = dOrder[a.danger]||4; vb = dOrder[b.danger]||4; break;
+      case 'source': case 'name': va = a[sortCol]; vb = b[sortCol]; return sortDir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      default: va = a[sortCol]; vb = b[sortCol];
+    }
+    if (sortCol !== 'danger') {
+      if (va < 0) va = sortDir==='asc' ? 1e9 : -1e9;
+      if (vb < 0) vb = sortDir==='asc' ? 1e9 : -1e9;
+    }
+    return sortDir==='asc' ? va - vb : vb - va;
+  });
+
+  document.getElementById('count-line').textContent =
+    `Showing ${filtered.length.toLocaleString()} of ${allRows.length.toLocaleString()} torrents`;
+
+  // Update sort headers
+  document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc','sort-desc'));
+
+  shown = 0;
+  document.getElementById('tbody').innerHTML = '';
+  renderPage();
+}
+
+function renderPage() {
+  const tbody = document.getElementById('tbody');
+  const end = Math.min(shown + PAGE, filtered.length);
+  let h = '';
+  for (let i = shown; i < end; i++) {
+    const r = filtered[i];
+    const dl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
+    const dc = dl === null ? '' : dl < 0 ? `<span class="delta-neg">${dl}</span>` : dl > 0 ? `<span class="delta-pos">+${dl}</span>` : `<span class="delta-zero">±0</span>`;
+    h += `<tr class="danger-${r.danger}">
+      <td><span class="badge badge-${r.danger}">${r.danger}</span></td>
+      <td>${r.live_seeders >= 0 ? r.live_seeders : '—'}</td>
+      <td>${r.live_leechers >= 0 ? r.live_leechers : '—'}</td>
+      <td>${r.old_seeders} ${dc}</td>
+      <td>${r.data_size_gb}</td>
+      <td>${r.anna_score >= 0 ? r.anna_score.toFixed(1) : '—'}</td>
+      <td>${r.source}</td>
+      <td class="name-col" title="${esc(r.name)}">${esc(r.name)}</td>
+      <td><button class="mag" onclick="cpMag(this,${i})">copy</button></td>
+    </tr>`;
+  }
+  tbody.insertAdjacentHTML('beforeend', h);
+  shown = end;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function setSort(col) {
+  const sm = document.getElementById('f-sort');
+  if (col === 'live_seeders') sm.value = sm.value === 'seeders_asc' ? 'seeders_desc' : 'seeders_asc';
+  else if (col === 'data_size_gb') sm.value = sm.value === 'size_desc' ? 'size_asc' : 'size_desc';
+  else if (col === 'anna_score') sm.value = 'anna_asc';
+  else if (col === 'live_leechers') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
+  else if (col === 'old_seeders') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
+  else if (col === 'danger') { sortCol = col; sortDir = 'asc'; render(); return; }
+  else if (col === 'source' || col === 'name') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
+
+  const v = sm.value.split('_');
+  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
+  sortDir = v[1];
+  render();
+}
+document.getElementById('f-sort').addEventListener('change', function() {
+  const v = this.value.split('_');
+  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
+  sortDir = v[1];
+  render();
+});
+
+function cpMag(btn, idx) {
+  const r = filtered[idx];
+  if (r && r.magnet) {
+    navigator.clipboard.writeText(r.magnet).then(() => {
+      btn.textContent = '✓'; btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
+    });
+  }
+}
+
+function exportMagnets() {
+  const m = filtered.filter(r => r.magnet).map(r => r.magnet).join('\n');
+  dl('anna_magnets.txt', m, 'text/plain');
+}
+
+function exportCSV() {
+  const cols = ['btih','danger','live_seeders','live_leechers','old_seeders','data_size_gb','anna_score','source','name','magnet'];
+  let c = cols.join(',') + '\n';
+  filtered.forEach(r => {
+    c += cols.map(k => { let v = r[k]; return typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(',') + '\n';
+  });
+  dl('anna_triage.csv', c, 'text/csv');
+}
+
+function dl(name, content, type) {
+  const b = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = name; a.click();
+}
+
+// Infinite scroll
+document.querySelector('.table-wrap').addEventListener('scroll', function() {
+  if (this.scrollTop + this.clientHeight >= this.scrollHeight - 300 && shown < filtered.length) renderPage();
+});
+
+init();
+</script>
+</body>
+</html>
