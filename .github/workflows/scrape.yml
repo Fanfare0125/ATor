@@ -38,14 +38,20 @@ jobs:
         run: python3 generate_json.py swarm_triage.csv
 
       # 5 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.
-      - name: Commit updated data
+      # Now pushes to seperate branch so they don't clutter main. Credits to the author of issue #4.
+      - name: Commit updated data to data branch
         run: |
           git config user.name "ATor Bot"
           git config user.email "ator-bot@users.noreply.github.com"
+
+          git fetch origin data 2>/dev/null && git checkout data || git checkout --orphan data
+
+          git checkout main -- swarm_triage.json swarm_triage.csv
+
           git add swarm_triage.json swarm_triage.csv
           if ! git diff --cached --quiet; then
             git commit -m "auto-scrape: update swarm data $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            git push
+            git push origin data
           else
             echo "No changes to commit"
           fi
