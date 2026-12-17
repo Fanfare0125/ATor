@@ -5,6 +5,7 @@ Reads torrentlist.json, queries trackers in batches, outputs a priority-ranked C
 of endangered torrents (sorted by ascending seeders). Torrent list compiled from .li site's
 March 2nd 2026 json and the .gl site's December 15th 2026 json.
 
+
 UDP Tracker Protocol: BEP 15
 - Connect: get connection_id
 - Scrape: batch up to 74 info_hashes per request, get seeders/leechers/completed
