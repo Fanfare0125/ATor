@@ -44,9 +44,13 @@ jobs:
           git config user.name "ATor Bot"
           git config user.email "ator-bot@users.noreply.github.com"
 
+          mv swarm_triage.json swarm_triage.json.new
+          mv swarm_triage.csv swarm_triage.csv.new
+
           git fetch origin data 2>/dev/null && git checkout data || git checkout --orphan data
 
-          git checkout main -- swarm_triage.json swarm_triage.csv
+          mv swarm_triage.json.new swarm_triage.json
+          mv swarm_triage.csv.new swarm_triage.csv
 
           git add swarm_triage.json swarm_triage.csv
           if ! git diff --cached --quiet; then
