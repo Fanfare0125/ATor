@@ -16,50 +16,64 @@ from pathlib import Path
 
 def main():
     script_dir = Path(__file__).parent
-    csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else script_dir / "swarm_triage.csv"
+    input_path = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
-    if not csv_path.exists():
-        print(f"Not found: {csv_path}")
-        print("Run scrape_swarm.py first to generate the CSV.")
+    if input_path is None:
+        for name in ["swarm_triage.csv", "swarm_triage.json"]:
+            candidate = script_dir / name
+            if candidate.exists():
+                input_path = candidate
+                break
+
+    if input_path is None or not input_path.exists():
+        print(f"Not found: {input_path or 'swarm_triage.csv / swarm_triage.json'}")
+        print("Run scrape_swarm.py first to generate the CSV, or place swarm_triage.json here.")
         sys.exit(1)
 
     rows = []
-    with open(csv_path) as f:
-        for r in csv.DictReader(f):
-            ls = int(r["live_seeders"]) if r["live_seeders"] != "FAILED" else -1
-            ll = int(r["live_leechers"]) if r["live_leechers"] != "FAILED" else -1
-            lc = int(r["live_completed"]) if r["live_completed"] != "FAILED" else -1
 
-            if ls < 0:
-                danger = "unknown"
-            elif ls == 0:
-                danger = "dead"
-            elif ls <= 2:
-                danger = "critical"
-            elif ls <= 5:
-                danger = "endangered"
-            else:
-                danger = "healthy"
+    if input_path.suffix == ".json":
+        with open(input_path) as f:
+            data = json.load(f)
+        rows = data.get("rows", data) if isinstance(data, dict) else data
+        print(f"Loaded {len(rows)} rows from {input_path}")
+    else:
+        with open(input_path) as f:
+            for r in csv.DictReader(f):
+                ls = int(r["live_seeders"]) if r["live_seeders"] != "FAILED" else -1
+                ll = int(r["live_leechers"]) if r["live_leechers"] != "FAILED" else -1
+                lc = int(r["live_completed"]) if r["live_completed"] != "FAILED" else -1
 
-            rows.append(
-                {
-                    "btih": r["btih"],
-                    "name": r["display_name"],
-                    "group": r["group"],
-                    "source": r["source"],
-                    "data_size_gb": float(r["data_size_gb"]),
-                    "is_metadata": r["is_metadata"] == "True",
-                    "old_seeders": int(r["march_seeders"]),
-                    "old_leechers": int(r["march_leechers"]),
-                    "live_seeders": ls,
-                    "live_leechers": ll,
-                    "live_completed": lc,
-                    "danger": danger,
-                    "anna_score": -1,
-                    "magnet": r["magnet_link"],
-                    "aa_seeding": r["aa_was_seeding"] == "True",
-                }
-            )
+                if ls < 0:
+                    danger = "unknown"
+                elif ls == 0:
+                    danger = "dead"
+                elif ls <= 2:
+                    danger = "critical"
+                elif ls <= 5:
+                    danger = "endangered"
+                else:
+                    danger = "healthy"
+
+                rows.append(
+                    {
+                        "btih": r["btih"],
+                        "name": r["display_name"],
+                        "group": r["group"],
+                        "source": r["source"],
+                        "data_size_gb": float(r["data_size_gb"]),
+                        "is_metadata": r["is_metadata"] == "True",
+                        "old_seeders": int(r["march_seeders"]),
+                        "old_leechers": int(r["march_leechers"]),
+                        "live_seeders": ls,
+                        "live_leechers": ll,
+                        "live_completed": lc,
+                        "danger": danger,
+                        "anna_score": -1,
+                        "magnet": r["magnet_link"],
+                        "aa_seeding": r["aa_was_seeding"] == "True",
+                    }
+                )
 
     avg_size = sum(r["data_size_gb"] for r in rows) / max(len(rows), 1)
     random.seed(42)
@@ -88,10 +102,21 @@ def main():
             / 1024,
             1,
         ),
+        "endangered_tb": round(
+            sum(r["data_size_gb"] for r in scraped if r["danger"] == "endangered")
+            / 1024,
+            1,
+        ),
+        "healthy_tb": round(
+            sum(r["data_size_gb"] for r in scraped if r["danger"] == "healthy")
+            / 1024,
+            1,
+        ),
+        "total_tb": round(sum(r["data_size_gb"] for r in scraped) / 1024, 1),
         "scrape_time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
 
-    out_path = csv_path.parent / "swarm_triage.json"
+    out_path = input_path.parent / "swarm_triage.json"
     with open(out_path, "w") as f:
         json.dump({"rows": rows, "stats": stats}, f)
 

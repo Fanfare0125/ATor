@@ -9,6 +9,7 @@
   --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
   --text: #e6edf3; --text2: #8b949e; --red: #f85149; --orange: #d29922;
   --yellow: #e3b341; --green: #3fb950; --blue: #58a6ff; --purple: #bc8cff;
+  --critwhite: #ffffff; --critred: #d30000; --critorange: #ec5200; --crityellow: #dfd400; --critgreen: #00c524; 
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
@@ -22,16 +23,22 @@ a:hover { text-decoration: underline; }
 .header h1 { font-size: 24px; margin-bottom: 2px; white-space: nowrap; }
 .header h1 span { color: var(--red); }
 .subtitle { color: var(--text2); font-size: 13px; margin-bottom: 2px; }
-.scrape-time { color: var(--text1); font-size: 15px; }
+.scrape-time { color: var(--text); font-size: 15px; }
 
 /* Stats */
 .stats-grid { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
-.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 80px; }
-.stat-card .num { font-size: 18px; font-weight: 700; line-height: 1.2; }
-.stat-card .lbl { color: var(--text2); font-size: 9px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
+.stats-section { display: flex; flex-direction: column; gap: 4px; }
+.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: center; }
+.stat-card { background: var(--bg2); border: 1px solid var(--critwhite); border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 80px; }
+.stat-card .num { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.stat-card .lbl { color: var(--text2); font-size: 12px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
+.stat-card.dead { border-color: var(--critred); }
 .stat-card.dead .num { color: var(--red); }
+.stat-card.critical { border-color: var(--critorange); }
 .stat-card.critical .num { color: var(--orange); }
+.stat-card.endangered { border-color: var(--crityellow); }
 .stat-card.endangered .num { color: var(--yellow); }
+.stat-card.healthy { border-color: var(--critgreen); }
 .stat-card.healthy .num { color: var(--green); }
 
 /* Controls */
@@ -93,15 +100,15 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 .footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 12px; line-height: 1.6; }
 
 /* How to help */
-.help-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; }
-.help-box h3 { font-size: 14px; margin-bottom: 6px; color: var(--text); }
+.help-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; line-height: 1.6; }
+.help-box h3 { font-size: 14px; margin-bottom: 6px; color: var(--text); text-align: center; }
 .help-box ol { padding-left: 20px; }
-.help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+.help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 10px; }
 
 /* Responsive */
-@media (max-width: 600px) {
-  .stats-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
-  .stat-card .num { font-size: 20px; }
+@media (max-width: 768px) {
+  .header-row { flex-direction: column; }
+  .stats-grid { width: 100%; }
   .controls { flex-direction: column; }
   .controls select, .controls input, .btn { width: 100%; }
 }
@@ -115,14 +122,25 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
       <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm.</div>
       <div class="scrape-time">Last scrape: <span id="h-time">loading…</span> · <span id="h-total">—</span> torrents</div>
     </div>
-    <div class="stats-grid" id="stats-grid">
-      <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
-      <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
-      <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
-      <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
-      <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
-      <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">TB Dead</div></div>
-      <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">TB Crit</div></div>
+    <div class="stats-section">
+      <div class="stats-label">Torrents</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
+        <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
+        <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
+        <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
+        <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
+      </div>
+    </div>
+    <div class="stats-section">
+      <div class="stats-label">Terabytes</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="num" id="s-total-tb">—</div><div class="lbl">Total</div></div>
+        <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">Dead</div></div>
+        <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">Critical</div></div>
+        <div class="stat-card endangered"><div class="num" id="s-endang-tb">—</div><div class="lbl">Endangered</div></div>
+        <div class="stat-card healthy"><div class="num" id="s-healthy-tb">—</div><div class="lbl">Healthy</div></div>
+      </div>
     </div>
     <div class="help-box">
       <h3>How to help save the archive</h3>
@@ -159,6 +177,7 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
       <option value="seeders_asc">Seeders ↑ (most urgent)</option>
       <option value="seeders_desc">Seeders ↓</option>
       <option value="anna_asc">Anna's Formula ↑</option>
+      <option value="anna_desc">Anna's Formula ↓</option>
       <option value="size_desc">Size ↓ (largest first)</option>
       <option value="size_asc">Size ↑ (smallest first)</option>
       <option value="delta_asc">Delta ↑ (biggest drop)</option>
@@ -177,14 +196,14 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
   <div class="table-wrap" id="table-wrap" style="display:none">
     <table>
       <thead><tr>
-        <th onclick="setSort('danger')">Status</th>
-        <th onclick="setSort('live_seeders')">Seeders</th>
-        <th onclick="setSort('live_leechers')">Leechers</th>
-        <th onclick="setSort('old_seeders')">Old</th>
-        <th onclick="setSort('data_size_gb')">Size GB</th>
-        <th onclick="setSort('anna_score')">Anna Score</th>
-        <th onclick="setSort('source')">Source</th>
-        <th onclick="setSort('name')">Name</th>
+        <th data-col="danger" onclick="setSort('danger')">Status</th>
+        <th data-col="live_seeders" onclick="setSort('live_seeders')">Seeders</th>
+        <th data-col="live_leechers" onclick="setSort('live_leechers')">Leechers</th>
+        <th data-col="old_seeders" onclick="setSort('old_seeders')">Old</th>
+        <th data-col="data_size_gb" onclick="setSort('data_size_gb')">Size GB</th>
+        <th data-col="anna_score" onclick="setSort('anna_score')">Anna Score</th>
+        <th data-col="source" onclick="setSort('source')">Source</th>
+        <th data-col="name" onclick="setSort('name')">Name</th>
         <th>Magnet</th>
       </tr></thead>
       <tbody id="tbody"></tbody>
@@ -221,6 +240,9 @@ async function init() {
     document.getElementById('s-healthy').textContent = s.healthy.toLocaleString();
     document.getElementById('s-dead-tb').textContent = s.dead_tb;
     document.getElementById('s-crit-tb').textContent = s.critical_tb;
+    document.getElementById('s-total-tb').textContent = s.total_tb;
+    document.getElementById('s-endang-tb').textContent = s.endangered_tb;
+    document.getElementById('s-healthy-tb').textContent = s.healthy_tb;
 
     // Populate source dropdown
     const sources = [...new Set(allRows.map(r => r.source))].sort();
@@ -279,6 +301,9 @@ function render() {
 
   // Update sort headers
   document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc','sort-desc'));
+  document.querySelectorAll('th').forEach(th => {
+  if (th.dataset.col === sortCol) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+});
 
   shown = 0;
   document.getElementById('tbody').innerHTML = '';
@@ -312,20 +337,15 @@ function renderPage() {
 function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function setSort(col) {
-  const sm = document.getElementById('f-sort');
-  if (col === 'live_seeders') sm.value = sm.value === 'seeders_asc' ? 'seeders_desc' : 'seeders_asc';
-  else if (col === 'data_size_gb') sm.value = sm.value === 'size_desc' ? 'size_asc' : 'size_desc';
-  else if (col === 'anna_score') sm.value = 'anna_asc';
-  else if (col === 'live_leechers') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
-  else if (col === 'old_seeders') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
-  else if (col === 'danger') { sortCol = col; sortDir = 'asc'; render(); return; }
-  else if (col === 'source' || col === 'name') { sortCol = col; sortDir = sortDir === 'asc' ? 'desc' : 'asc'; render(); return; }
-
-  const v = sm.value.split('_');
-  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
-  sortDir = v[1];
+  if (sortCol === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortCol = col;
+    sortDir = 'asc';
+  }
   render();
 }
+
 document.getElementById('f-sort').addEventListener('change', function() {
   const v = this.value.split('_');
   sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
