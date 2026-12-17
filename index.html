@@ -17,18 +17,35 @@ a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .container { padding: 20px; }
 
-/* Header + Stats row */
-.header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
-.header { flex: 0 1 auto; min-width: 280px; }
+/* Header — CSS Grid layout
+   Row 1: title | torrent-stats | tb-stats | help
+   Row 2: seedgen spans under title+stats  | help continues
+   The help box spans both rows on the right. Seed gen tucks
+   into the dead space under the shorter stats. */
+.header-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "title    stats     help"
+    "seedgen  seedgen   help";
+  gap: 8px 450px;
+  margin-bottom: 10px;
+  align-items: start;
+}
+.header { grid-area: title; min-width: 240px; align-self: start; }
 .header h1 { font-size: 24px; margin-bottom: 2px; white-space: nowrap; }
 .header h1 span { color: var(--red); }
 .subtitle { color: var(--text2); font-size: 13px; margin-bottom: 2px; }
 .scrape-time { color: var(--text); font-size: 15px; }
 
 /* Stats */
-.stats-grid { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.stats-grid { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.stats-wrap { grid-area: stats; display: flex; gap: 150px; flex-wrap: wrap; align-self: start; }
 .stats-section { display: flex; flex-direction: column; gap: 4px; }
-.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: center; }
+.stats-torrents { align-items: center; }
+.stats-terabytes { align-items: center; }
+.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: left; }
 .stat-card { background: var(--bg2); border: 1px solid var(--critwhite); border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 80px; }
 .stat-card .num { font-size: 20px; font-weight: 700; line-height: 1.2; }
 .stat-card .lbl { color: var(--text2); font-size: 12px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
@@ -40,6 +57,29 @@ a:hover { text-decoration: underline; }
 .stat-card.endangered .num { color: var(--yellow); }
 .stat-card.healthy { border-color: var(--critgreen); }
 .stat-card.healthy .num { color: var(--green); }
+
+/* Bulk Seed Generator — grid row 2, under title + stats */
+.bulk-gen { grid-area: seedgen; justify-self: start; }
+.bulk-gen-inner { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bulk-top { flex: 0 1 auto; min-width: 180px; }
+.bulk-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.bulk-desc { color: var(--text2); font-size: 11px; line-height: 1.4; margin-top: 2px; }
+.bulk-inputs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bulk-inputs select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
+.bulk-space-row { display: flex; gap: 3px; }
+.bulk-space-row input { width: 90px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
+.bulk-space-row select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
+.bulk-result { margin-bottom: 12px; display: flex; }
+.bulk-result-inner { background: var(--bg2); border: 1px solid var(--blue); border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bulk-stats-row { display: flex; gap: 4px; flex-wrap: wrap; }
+.bulk-stats-row .stat-card { padding: 4px 8px; min-width: 55px; }
+.bulk-stats-row .stat-card .num { font-size: 15px; }
+.bulk-stats-row .stat-card .lbl { font-size: 10px; }
+.bulk-actions { display: flex; gap: 6px; }
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+.bulk-skip-dead { font-size: 11px; color: var(--text2); display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+.bulk-skip-dead input { cursor: pointer; }
+.table-wrap.bulk-filtered { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 
 /* Controls */
 .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
@@ -99,18 +139,33 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 /* Footer */
 .footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 12px; line-height: 1.6; }
 
-/* How to help */
-.help-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; line-height: 1.6; }
+/* How to help — spans both rows on the right */
+.help-box { grid-area: help; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 12px; line-height: 1.6; align-self: stretch; }
 .help-box h3 { font-size: 14px; margin-bottom: 6px; color: var(--text); text-align: center; }
 .help-box ol { padding-left: 20px; }
 .help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 10px; }
 
 /* Responsive */
 @media (max-width: 768px) {
-  .header-row { flex-direction: column; }
+  .header-row {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "stats"
+      "seedgen"
+      "help";
+  }
   .stats-grid { width: 100%; }
   .controls { flex-direction: column; }
   .controls select, .controls input, .btn { width: 100%; }
+  .bulk-gen-inner { flex-direction: column; align-items: stretch; }
+  .bulk-inputs { flex-direction: column; }
+  .bulk-inputs select, .bulk-inputs .btn { width: 100%; }
+  .bulk-space-row { width: 100%; }
+  .bulk-space-row input { flex: 1; }
+  .bulk-result-inner { flex-direction: column; }
+  .bulk-actions { flex-direction: column; }
+  .bulk-actions .btn { width: 100%; }
 }
 </style>
 </head>
@@ -120,26 +175,28 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
     <div class="header">
       <h1><span>&#9760;</span> ATor — Torrent Swarm Triage</h1>
       <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm.</div>
-      <div class="scrape-time">Last scrape: <span id="h-time">loading…</span> · <span id="h-total">—</span> torrents</div>
+      <div class="scrape-time">Last scrape: <span id="h-time">loading…</span> ago · <span id="h-total">—</span> torrents</div>
     </div>
-    <div class="stats-section">
-      <div class="stats-label">Torrents</div>
-      <div class="stats-grid">
-        <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
-        <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
-        <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
-        <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
-        <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
+    <div class="stats-wrap">
+      <div class="stats-section stats-torrents">
+        <div class="stats-label">Torrents</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
+          <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
+          <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
+          <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
+          <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
+        </div>
       </div>
-    </div>
-    <div class="stats-section">
-      <div class="stats-label">Terabytes</div>
-      <div class="stats-grid">
-        <div class="stat-card"><div class="num" id="s-total-tb">—</div><div class="lbl">Total</div></div>
-        <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">Dead</div></div>
-        <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">Critical</div></div>
-        <div class="stat-card endangered"><div class="num" id="s-endang-tb">—</div><div class="lbl">Endangered</div></div>
-        <div class="stat-card healthy"><div class="num" id="s-healthy-tb">—</div><div class="lbl">Healthy</div></div>
+      <div class="stats-section stats-terabytes">
+        <div class="stats-label">Terabytes</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="num" id="s-total-tb">—</div><div class="lbl">Total</div></div>
+          <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">Dead</div></div>
+          <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">Critical</div></div>
+          <div class="stat-card endangered"><div class="num" id="s-endang-tb">—</div><div class="lbl">Endangered</div></div>
+          <div class="stat-card healthy"><div class="num" id="s-healthy-tb">—</div><div class="lbl">Healthy</div></div>
+        </div>
       </div>
     </div>
     <div class="help-box">
@@ -151,6 +208,48 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
         <li>Keep seeding. Every seeder matters</li>
       </ol>
       <p style="margin-top:8px;color:var(--text2)">Want to refresh the data? Clone <a href="https://github.com/Project-ELYX/ATor">the repo</a>, run <code>python3 scrape_swarm.py</code>, and submit a PR with the updated JSON.</p>
+    </div>
+    <div class="bulk-gen" id="bulk-gen">
+      <div class="bulk-gen-inner">
+        <div class="bulk-top">
+          <div class="bulk-title">&#9889; Seed Generator</div>
+          <p class="bulk-desc">How much space can you give? We'll pick the most critical torrents that fit.</p>
+        </div>
+        <div class="bulk-inputs">
+          <div class="bulk-space-row">
+            <input type="number" id="bulk-space" placeholder="e.g. 500" min="0" step="any">
+            <select id="bulk-unit">
+              <option value="gb">GB</option>
+              <option value="tb">TB</option>
+            </select>
+          </div>
+          <select id="bulk-strategy">
+            <option value="mixed-rescue">Mixed rescue (recommended)</option>
+            <option value="danger-first">Most endangered first</option>
+            <option value="anna-formula">Anna's seeding formula</option>
+            <option value="smallest-first">Smallest first (seed more files)</option>
+            <option value="biggest-impact">Biggest rescue first</option>
+          </select>
+          <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead</label>
+          <button class="btn btn-primary" onclick="generateBulk()">Generate</button>
+          <button class="btn btn-sm" id="bulk-clear-btn" onclick="clearBulk()" style="display:none">✕ Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bulk-result" id="bulk-result" style="display:none">
+    <div class="bulk-result-inner">
+      <div class="bulk-stats-row">
+        <div class="stat-card"><div class="num" id="bulk-count">—</div><div class="lbl">Torrents</div></div>
+        <div class="stat-card"><div class="num" id="bulk-size">—</div><div class="lbl">Size</div></div>
+        <div class="stat-card dead"><div class="num" id="bulk-dead">—</div><div class="lbl">Dead</div></div>
+        <div class="stat-card critical"><div class="num" id="bulk-crit">—</div><div class="lbl">Critical</div></div>
+      </div>
+      <div class="bulk-actions">
+        <button class="btn btn-primary btn-sm" onclick="downloadBulkMagnets()">&#128279; Download</button>
+        <button class="btn btn-sm" onclick="copyBulkMagnets()">&#128203; Copy All</button>
+      </div>
     </div>
   </div>
 
@@ -180,7 +279,7 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
       <option value="anna_desc">Anna's Formula ↓</option>
       <option value="size_desc">Size ↓ (largest first)</option>
       <option value="size_asc">Size ↑ (smallest first)</option>
-      <option value="delta_asc">Delta ↑ (biggest drop)</option>
+      <option value="change_asc">Change ↑ (biggest drop)</option>
     </select>
     <button class="btn" onclick="exportMagnets()">&#128279; Export Magnets</button>
     <button class="btn" onclick="exportCSV()">&#128190; Export CSV</button>
@@ -198,8 +297,9 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
       <thead><tr>
         <th data-col="danger" onclick="setSort('danger')">Status</th>
         <th data-col="live_seeders" onclick="setSort('live_seeders')">Seeders</th>
+        <th data-col="change" onclick="setSort('change')">Change</th>
         <th data-col="live_leechers" onclick="setSort('live_leechers')">Leechers</th>
-        <th data-col="old_seeders" onclick="setSort('old_seeders')">Old</th>
+        <th data-col="old_seeders" onclick="setSort('old_seeders')">Baseline</th>
         <th data-col="data_size_gb" onclick="setSort('data_size_gb')">Size GB</th>
         <th data-col="anna_score" onclick="setSort('anna_score')">Anna Score</th>
         <th data-col="source" onclick="setSort('source')">Source</th>
@@ -218,6 +318,18 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 </div>
 
 <script>
+function timeAgo(isoStr) {
+  if (!isoStr) return 'unknown';
+  const diff = Date.now() - new Date(isoStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return mins + 'm';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h';
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return '1 day';
+  return days + ' days';
+}
+
 const DATA_URL = 'swarm_triage.json';
 let allRows = [], filtered = [], sortCol = 'live_seeders', sortDir = 'asc';
 const PAGE = 300;
@@ -232,7 +344,7 @@ async function init() {
     const s = d.stats;
 
     document.getElementById('h-total').textContent = s.total.toLocaleString();
-    document.getElementById('h-time').textContent = d.stats.scrape_time || 'unknown';
+    document.getElementById('h-time').textContent = timeAgo(d.stats.scrape_time);
     document.getElementById('s-total').textContent = s.total.toLocaleString();
     document.getElementById('s-dead').textContent = s.dead.toLocaleString();
     document.getElementById('s-critical').textContent = s.critical.toLocaleString();
@@ -286,6 +398,10 @@ function render() {
     let va, vb;
     switch(sortCol) {
       case 'danger': va = dOrder[a.danger]||4; vb = dOrder[b.danger]||4; break;
+      case 'change':
+        va = a.live_seeders >= 0 ? a.live_seeders - (a.prev_seeders !== undefined ? a.prev_seeders : a.live_seeders) : -1e9;
+        vb = b.live_seeders >= 0 ? b.live_seeders - (b.prev_seeders !== undefined ? b.prev_seeders : b.live_seeders) : -1e9;
+        break;
       case 'source': case 'name': va = a[sortCol]; vb = b[sortCol]; return sortDir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
       default: va = a[sortCol]; vb = b[sortCol];
     }
@@ -316,13 +432,17 @@ function renderPage() {
   let h = '';
   for (let i = shown; i < end; i++) {
     const r = filtered[i];
-    const dl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
-    const dc = dl === null ? '' : dl < 0 ? `<span class="delta-neg">${dl}</span>` : dl > 0 ? `<span class="delta-pos">+${dl}</span>` : `<span class="delta-zero">±0</span>`;
+    const prev = r.prev_seeders !== undefined ? r.prev_seeders : r.live_seeders;
+    const chg = r.live_seeders >= 0 ? r.live_seeders - prev : null;
+    const chgHtml = chg === null ? '—' : chg < 0 ? `<span class="delta-neg">${chg}</span>` : chg > 0 ? `<span class="delta-pos">+${chg}</span>` : `<span class="delta-zero">±0</span>`;
+    const bl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
+    const blHtml = bl === null ? '' : bl < 0 ? `<span class="delta-neg">${bl}</span>` : bl > 0 ? `<span class="delta-pos">+${bl}</span>` : `<span class="delta-zero">±0</span>`;
     h += `<tr class="danger-${r.danger}">
       <td><span class="badge badge-${r.danger}">${r.danger}</span></td>
       <td>${r.live_seeders >= 0 ? r.live_seeders : '—'}</td>
+      <td>${chgHtml}</td>
       <td>${r.live_leechers >= 0 ? r.live_leechers : '—'}</td>
-      <td>${r.old_seeders} ${dc}</td>
+      <td>${r.old_seeders} ${blHtml}</td>
       <td>${r.data_size_gb}</td>
       <td>${r.anna_score >= 0 ? r.anna_score.toFixed(1) : '—'}</td>
       <td>${r.source}</td>
@@ -348,7 +468,7 @@ function setSort(col) {
 
 document.getElementById('f-sort').addEventListener('change', function() {
   const v = this.value.split('_');
-  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',delta:'delta'}[v[0]] || v[0];
+  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',change:'change'}[v[0]] || v[0];
   sortDir = v[1];
   render();
 });
@@ -369,7 +489,7 @@ function exportMagnets() {
 }
 
 function exportCSV() {
-  const cols = ['btih','danger','live_seeders','live_leechers','old_seeders','data_size_gb','anna_score','source','name','magnet'];
+  const cols = ['btih','danger','live_seeders','prev_seeders','live_leechers','old_seeders','data_size_gb','anna_score','source','name','magnet'];
   let c = cols.join(',') + '\n';
   filtered.forEach(r => {
     c += cols.map(k => { let v = r[k]; return typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(',') + '\n';
@@ -381,6 +501,133 @@ function dl(name, content, type) {
   const b = new Blob([content], {type});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = name; a.click();
+}
+
+// Bulk Seed Generator
+let bulkSelected = [];
+
+function generateBulk() {
+  const spaceVal = parseFloat(document.getElementById('bulk-space').value);
+  if (!spaceVal || spaceVal <= 0) { alert('Enter your available space'); return; }
+  const unit = document.getElementById('bulk-unit').value;
+  const budgetGB = unit === 'tb' ? spaceVal * 1024 : spaceVal;
+  const strategy = document.getElementById('bulk-strategy').value;
+  const skipDead = document.getElementById('bulk-skip-dead').checked;
+
+  let candidates = filtered.filter(r => r.magnet && r.data_size_gb > 0);
+  if (skipDead) candidates = candidates.filter(r => r.danger !== 'dead');
+
+  const dOrder = {dead:0, critical:1, endangered:2, healthy:3, unknown:4};
+
+  if (strategy === 'mixed-rescue') {
+    // Bucket by danger level, sort each by fewest seeders
+    const buckets = {dead:[], critical:[], endangered:[], healthy:[]};
+    candidates.forEach(r => { if (buckets[r.danger]) buckets[r.danger].push(r); });
+    Object.values(buckets).forEach(b => b.sort((a, b) => a.live_seeders - b.live_seeders));
+    // Round-robin: critical, endangered, dead, repeat — live ones first so you get immediate downloads
+    const order = skipDead ? ['critical','endangered','healthy'] : ['critical','endangered','dead'];
+    const indices = {dead:0, critical:0, endangered:0, healthy:0};
+    bulkSelected = [];
+    let usedGB = 0, stuck = 0;
+    while (stuck < order.length) {
+      stuck = 0;
+      for (const level of order) {
+        const bucket = buckets[level];
+        let added = false;
+        while (indices[level] < bucket.length) {
+          const r = bucket[indices[level]];
+          indices[level]++;
+          if (usedGB + r.data_size_gb <= budgetGB) {
+            bulkSelected.push(r);
+            usedGB += r.data_size_gb;
+            added = true;
+            break;
+          }
+        }
+        if (!added) stuck++;
+      }
+    }
+  } else {
+    switch (strategy) {
+      case 'danger-first':
+        candidates.sort((a, b) => {
+          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
+          if (da !== db) return da - db;
+          return a.live_seeders - b.live_seeders;
+        });
+        break;
+      case 'anna-formula':
+        candidates.sort((a, b) => {
+          const sa = a.anna_score >= 0 ? a.anna_score : 1e9;
+          const sb = b.anna_score >= 0 ? b.anna_score : 1e9;
+          return sa - sb;
+        });
+        break;
+      case 'smallest-first':
+        candidates.sort((a, b) => a.data_size_gb - b.data_size_gb);
+        break;
+      case 'biggest-impact':
+        candidates.sort((a, b) => {
+          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
+          if (da !== db) return da - db;
+          return b.data_size_gb - a.data_size_gb;
+        });
+        break;
+    }
+    bulkSelected = [];
+    let usedGB = 0;
+    for (const r of candidates) {
+      if (usedGB + r.data_size_gb > budgetGB) continue;
+      bulkSelected.push(r);
+      usedGB += r.data_size_gb;
+    }
+  }
+
+  const totalGB = bulkSelected.reduce((s, r) => s + r.data_size_gb, 0);
+  const counts = {dead: 0, critical: 0, endangered: 0, healthy: 0};
+  bulkSelected.forEach(r => { if (counts[r.danger] !== undefined) counts[r.danger]++; });
+
+  document.getElementById('bulk-count').textContent = bulkSelected.length.toLocaleString();
+  document.getElementById('bulk-size').textContent = totalGB >= 1024 ? (totalGB / 1024).toFixed(1) + ' TB' : totalGB.toFixed(1) + ' GB';
+  document.getElementById('bulk-dead').textContent = counts.dead.toLocaleString();
+  document.getElementById('bulk-crit').textContent = counts.critical.toLocaleString();
+  document.getElementById('bulk-result').style.display = '';
+  document.getElementById('bulk-clear-btn').style.display = '';
+
+  // Filter main table to show selected torrents
+  const selectedBtihs = new Set(bulkSelected.map(r => r.btih));
+  filtered = filtered.filter(r => selectedBtihs.has(r.btih));
+  document.getElementById('count-line').textContent =
+    `Showing ${filtered.length.toLocaleString()} selected of ${allRows.length.toLocaleString()} torrents (seed generator active)`;
+  document.getElementById('table-wrap').classList.add('bulk-filtered');
+  shown = 0;
+  document.getElementById('tbody').innerHTML = '';
+  renderPage();
+}
+
+function clearBulk() {
+  bulkSelected = [];
+  document.getElementById('bulk-result').style.display = 'none';
+  document.getElementById('bulk-clear-btn').style.display = 'none';
+  document.getElementById('table-wrap').classList.remove('bulk-filtered');
+  render();
+}
+
+function downloadBulkMagnets() {
+  if (!bulkSelected.length) return;
+  const content = bulkSelected.map(r => `# ${r.name} (${r.data_size_gb} GB, ${r.danger})\n${r.magnet}`).join('\n\n');
+  dl('ator_seed_pack.txt', content, 'text/plain');
+}
+
+function copyBulkMagnets() {
+  if (!bulkSelected.length) return;
+  const magnets = bulkSelected.map(r => r.magnet).join('\n');
+  navigator.clipboard.writeText(magnets).then(() => {
+    const btn = document.querySelector('.bulk-actions .btn:nth-child(2)');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
 }
 
 // Infinite scroll

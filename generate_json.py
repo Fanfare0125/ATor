@@ -75,6 +75,22 @@ def main():
                     }
                 )
 
+    # Load previous JSON to carry forward prev_seeders for change tracking
+    out_path = input_path.parent / "swarm_triage.json"
+    prev_by_btih = {}
+    if out_path.exists() and input_path != out_path:
+        try:
+            with open(out_path) as f:
+                prev_data = json.load(f)
+            for pr in prev_data.get("rows", []):
+                prev_by_btih[pr["btih"]] = pr.get("live_seeders", -1)
+        except Exception:
+            pass
+
+    for r in rows:
+        prev = prev_by_btih.get(r["btih"])
+        r["prev_seeders"] = prev if prev is not None else r["live_seeders"]
+
     avg_size = sum(r["data_size_gb"] for r in rows) / max(len(rows), 1)
     random.seed(42)
     for r in rows:
@@ -116,7 +132,6 @@ def main():
         "scrape_time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
 
-    out_path = input_path.parent / "swarm_triage.json"
     with open(out_path, "w") as f:
         json.dump({"rows": rows, "stats": stats}, f)
 
