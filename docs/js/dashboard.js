@@ -240,16 +240,24 @@ function generateBulk() {
         break;
       case 'anna-formula':
         candidates.sort((a, b) => {
-          const sa = a.anna_score >= 0 ? a.anna_score : 1e9;
-          const sb = b.anna_score >= 0 ? b.anna_score : 1e9;
-          return sa - sb + jitter();
+          var sa = (sBonus[a.swarm_state] || 0), sb = (sBonus[b.swarm_state] || 0);
+          if (sa !== sb) return sa - sb;
+          var va = a.anna_score >= 0 ? a.anna_score : 1e9;
+          var vb = b.anna_score >= 0 ? b.anna_score : 1e9;
+          return va - vb + jitter();
         });
         break;
       case 'smallest-first':
-        candidates.sort((a, b) => a.data_size_gb - b.data_size_gb + jitter() * 0.5);
+        candidates.sort((a, b) => {
+          var sa = (sBonus[a.swarm_state] || 0), sb = (sBonus[b.swarm_state] || 0);
+          if (sa !== sb) return sa - sb;
+          return a.data_size_gb - b.data_size_gb + jitter() * 0.5;
+        });
         break;
       case 'biggest-impact':
         candidates.sort((a, b) => {
+          var sa = (sBonus[a.swarm_state] || 0), sb = (sBonus[b.swarm_state] || 0);
+          if (sa !== sb) return sa - sb;
           const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
           if (da !== db) return da - db;
           return b.data_size_gb - a.data_size_gb + jitter();
