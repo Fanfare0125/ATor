@@ -37,7 +37,20 @@ jobs:
       - name: Generate JSON
         run: python3 generate_json.py swarm_triage.csv
 
-      # 5 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.
+      # 5 - Append stats to history log for the trends page
+      - name: Append to history log
+        run: |
+          python3 << 'PYEOF'
+          import json
+          with open('swarm_triage.json') as f:
+              d = json.load(f)
+          s = d['stats']
+          with open('history.jsonl', 'a') as f:
+              f.write(json.dumps(s) + '\n')
+          print('Appended stats for', s.get('scrape_time', '?'))
+          PYEOF
+
+      # 6 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.
       # Now pushes to seperate branch so they don't clutter main. Credits to the author of issue #4.
       - name: Commit updated data to data branch
         run: |
@@ -46,13 +59,22 @@ jobs:
 
           mv swarm_triage.json swarm_triage.json.new
           mv swarm_triage.csv swarm_triage.csv.new
+          mv history.jsonl history.jsonl.new
 
           git fetch origin data 2>/dev/null && git checkout data || git checkout --orphan data
 
           mv swarm_triage.json.new swarm_triage.json
           mv swarm_triage.csv.new swarm_triage.csv
 
-          git add swarm_triage.json swarm_triage.csv
+          # Append new history to existing (if any)
+          if [ -f history.jsonl ]; then
+            cat history.jsonl.new >> history.jsonl
+          else
+            mv history.jsonl.new history.jsonl
+          fi
+          rm -f history.jsonl.new
+
+          git add swarm_triage.json swarm_triage.csv history.jsonl
           if ! git diff --cached --quiet; then
             git commit -m "auto-scrape: update swarm data $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push origin data

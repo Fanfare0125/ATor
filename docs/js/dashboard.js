@@ -1,0 +1,320 @@
+/* ATor dashboard logic */
+
+let allRows = [], filtered = [], sortCol = 'live_seeders', sortDir = 'asc';
+const PAGE = 300;
+let shown = 0;
+let bulkSelected = [];
+
+async function init() {
+  try {
+    const d = await loadSwarmData();
+    allRows = d.rows.map(r => {
+      if (r.live_seeders <= 0 && r.live_leechers > 0) r.swarm_state = 'fragment';
+      else if (r.live_seeders > 0 && r.live_leechers > r.live_seeders) r.swarm_state = 'supply-limited';
+      else if (r.live_seeders > 0) r.swarm_state = 'stable';
+      else r.swarm_state = 'gone';
+      return r;
+    });
+    const s = d.stats;
+
+    document.getElementById('h-total').textContent = s.total.toLocaleString();
+    document.getElementById('h-time').textContent = timeAgo(d.stats.scrape_time);
+    document.getElementById('s-total').textContent = s.total.toLocaleString();
+    document.getElementById('s-dead').textContent = s.dead.toLocaleString();
+    document.getElementById('s-critical').textContent = s.critical.toLocaleString();
+    document.getElementById('s-endangered').textContent = s.endangered.toLocaleString();
+    document.getElementById('s-healthy').textContent = s.healthy.toLocaleString();
+    document.getElementById('s-dead-tb').textContent = s.dead_tb;
+    document.getElementById('s-crit-tb').textContent = s.critical_tb;
+    document.getElementById('s-total-tb').textContent = s.total_tb;
+    document.getElementById('s-endang-tb').textContent = s.endangered_tb;
+    document.getElementById('s-healthy-tb').textContent = s.healthy_tb;
+
+    const sources = [...new Set(allRows.map(r => r.source))].sort();
+    const sel = document.getElementById('f-source');
+    sources.forEach(src => { const o = document.createElement('option'); o.value = src; o.textContent = src; sel.appendChild(o); });
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('table-wrap').style.display = '';
+    render();
+  } catch (e) {
+    document.getElementById('loading').innerHTML =
+      '<div style="color:var(--red)">Failed to load data: ' + e.message +
+      '</div><div style="margin-top:8px">Make sure swarm_triage.json is in the same directory.</div>';
+  }
+}
+
+function render() {
+  const danger = document.getElementById('f-danger').value;
+  const source = document.getElementById('f-source').value;
+  const type = document.getElementById('f-type').value;
+  const minGB = parseFloat(document.getElementById('f-min').value) || 0;
+  const maxGB = parseFloat(document.getElementById('f-max').value) || Infinity;
+  const annaMin = parseFloat(document.getElementById('f-anna-min').value);
+  const annaMax = parseFloat(document.getElementById('f-anna-max').value);
+  const hasAnnaMin = !isNaN(annaMin);
+  const hasAnnaMax = !isNaN(annaMax);
+  const search = document.getElementById('f-search').value.toLowerCase();
+
+  filtered = allRows.filter(r => {
+    if (danger && r.danger !== danger) return false;
+    if (source && r.source !== source) return false;
+    if (type === 'content' && r.is_metadata) return false;
+    if (type === 'metadata' && !r.is_metadata) return false;
+    if (r.data_size_gb < minGB || r.data_size_gb > maxGB) return false;
+    if (hasAnnaMin && (r.anna_score < 0 || r.anna_score < annaMin)) return false;
+    if (hasAnnaMax && (r.anna_score < 0 || r.anna_score > annaMax)) return false;
+    if (search && !r.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const dOrder = { dead: 0, critical: 1, endangered: 2, healthy: 3, unknown: 4 };
+  filtered.sort((a, b) => {
+    let va, vb;
+    switch (sortCol) {
+      case 'danger': va = dOrder[a.danger] ?? 4; vb = dOrder[b.danger] ?? 4; break;
+      case 'change':
+        va = a.live_seeders >= 0 ? a.live_seeders - (a.prev_seeders !== undefined ? a.prev_seeders : a.live_seeders) : -1e9;
+        vb = b.live_seeders >= 0 ? b.live_seeders - (b.prev_seeders !== undefined ? b.prev_seeders : b.live_seeders) : -1e9;
+        break;
+      case 'source': case 'name':
+        va = a[sortCol]; vb = b[sortCol];
+        return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      case 'swarm_state':
+        var sOrder = { 'supply-limited': 0, fragment: 1, stable: 2, gone: 3 };
+        va = sOrder[a.swarm_state] ?? 3; vb = sOrder[b.swarm_state] ?? 3;
+        break;
+      case 'delta':
+        va = a.live_seeders >= 0 ? a.live_seeders - a.old_seeders : null;
+        vb = b.live_seeders >= 0 ? b.live_seeders - b.old_seeders : null;
+        break;
+      default: va = a[sortCol]; vb = b[sortCol];
+    }
+    if (va === null || va === undefined || !Number.isFinite(va)) {
+      va = sortDir === 'asc' ? Infinity : -Infinity;
+    }
+    if (vb === null || vb === undefined || !Number.isFinite(vb)) {
+      vb = sortDir === 'asc' ? Infinity : -Infinity;
+    }
+    return sortDir === 'asc' ? va - vb : vb - va;
+  });
+
+  document.getElementById('count-line').textContent =
+    'Showing ' + filtered.length.toLocaleString() + ' of ' + allRows.length.toLocaleString() + ' torrents';
+
+  document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc', 'sort-desc'));
+  document.querySelectorAll('th').forEach(th => {
+    if (th.dataset.col === sortCol) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+  });
+
+  shown = 0;
+  document.getElementById('tbody').innerHTML = '';
+  renderPage();
+}
+
+function renderPage() {
+  const tbody = document.getElementById('tbody');
+  const end = Math.min(shown + PAGE, filtered.length);
+  let h = '';
+  for (let i = shown; i < end; i++) {
+    const r = filtered[i];
+    const prev = r.prev_seeders !== undefined ? r.prev_seeders : r.live_seeders;
+    const chg = r.live_seeders >= 0 ? r.live_seeders - prev : null;
+    const chgHtml = chg === null ? '\u2014' : chg < 0 ? '<span class="delta-neg">' + chg + '</span>' : chg > 0 ? '<span class="delta-pos">+' + chg + '</span>' : '<span class="delta-zero">\u00B10</span>';
+    const bl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
+    const blHtml = bl === null ? '' : bl < 0 ? '<span class="delta-neg">' + bl + '</span>' : bl > 0 ? '<span class="delta-pos">+' + bl + '</span>' : '<span class="delta-zero">\u00B10</span>';
+    var swarmBadge = { fragment: 'badge-fragment', 'supply-limited': 'badge-supply', stable: 'badge-stable', gone: 'badge-gone' }[r.swarm_state] || '';
+    var swarmLabel = { fragment: 'fragments', 'supply-limited': 'need seeds', stable: 'stable', gone: 'gone' }[r.swarm_state] || '\u2014';
+    h += '<tr class="danger-' + r.danger + '">' +
+      '<td><span class="badge badge-' + r.danger + '">' + r.danger + '</span></td>' +
+      '<td>' + (r.live_seeders >= 0 ? r.live_seeders : '\u2014') + '</td>' +
+      '<td>' + chgHtml + '</td>' +
+      '<td>' + (r.live_leechers >= 0 ? r.live_leechers : '\u2014') + '</td>' +
+      '<td><span class="badge ' + swarmBadge + '">' + swarmLabel + '</span></td>' +
+      '<td>' + r.old_seeders + ' ' + blHtml + '</td>' +
+      '<td>' + r.data_size_gb + '</td>' +
+      '<td>' + (r.anna_score >= 0 ? r.anna_score.toFixed(1) : '\u2014') + '</td>' +
+      '<td>' + esc(String(r.source ?? '')) + '</td>' +
+      '<td class="name-col" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
+      '<td><button class="mag" onclick="cpMag(this,' + i + ')">copy</button></td>' +
+      '</tr>';
+  }
+  tbody.insertAdjacentHTML('beforeend', h);
+  shown = end;
+}
+
+function setSort(col) {
+  if (sortCol === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortCol = col;
+    sortDir = 'asc';
+  }
+  render();
+}
+
+document.getElementById('f-sort').addEventListener('change', function () {
+  const v = this.value.split('_');
+  sortCol = { seeders: 'live_seeders', anna: 'anna_score', size: 'data_size_gb', change: 'change' }[v[0]] || v[0];
+  sortDir = v[1];
+  render();
+});
+
+function cpMag(btn, idx) {
+  const r = filtered[idx];
+  if (r && r.magnet) {
+    navigator.clipboard.writeText(r.magnet).then(() => {
+      btn.textContent = '\u2713'; btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
+    });
+  }
+}
+
+function exportMagnets() {
+  const m = filtered.filter(r => r.magnet).map(r => r.magnet).join('\n');
+  dl('anna_magnets.txt', m, 'text/plain');
+}
+
+function exportCSV() {
+  const cols = ['btih', 'danger', 'live_seeders', 'prev_seeders', 'live_leechers', 'old_seeders', 'data_size_gb', 'anna_score', 'source', 'name', 'magnet'];
+  let c = cols.join(',') + '\n';
+  filtered.forEach(r => {
+    c += cols.map(k => { let v = r[k]; return typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',') + '\n';
+  });
+  dl('anna_triage.csv', c, 'text/csv');
+}
+
+/* Bulk Seed Generator */
+function generateBulk() {
+  const spaceVal = parseFloat(document.getElementById('bulk-space').value);
+  if (!spaceVal || spaceVal <= 0) { alert('Enter your available space'); return; }
+  const unit = document.getElementById('bulk-unit').value;
+  const budgetGB = unit === 'tb' ? spaceVal * 1024 : spaceVal;
+  const strategy = document.getElementById('bulk-strategy').value;
+  const skipDead = document.getElementById('bulk-skip-dead').checked;
+
+  if (bulkSelected.length) { render(); }
+  let candidates = filtered.filter(r => r.magnet && r.data_size_gb > 0);
+  if (skipDead) candidates = candidates.filter(r => r.danger !== 'dead');
+
+  const dOrder = { dead: 0, critical: 1, endangered: 2, healthy: 3, unknown: 4 };
+  var sBonus = { 'supply-limited': -2, stable: 0, fragment: 5, gone: 10 };
+  var jitter = function () { return (Math.random() - 0.5) * 3; };
+
+  if (strategy === 'mixed-rescue') {
+    const buckets = { dead: [], critical: [], endangered: [], healthy: [] };
+    candidates.forEach(r => { if (buckets[r.danger]) buckets[r.danger].push(r); });
+    Object.values(buckets).forEach(b => b.sort((a, b) =>
+      (a.live_seeders + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + (sBonus[b.swarm_state] || 0)) + jitter()
+    ));
+    const order = skipDead ? ['critical', 'endangered', 'healthy'] : ['critical', 'endangered', 'dead'];
+    const indices = { dead: 0, critical: 0, endangered: 0, healthy: 0 };
+    bulkSelected = [];
+    let usedGB = 0, stuck = 0;
+    while (stuck < order.length) {
+      stuck = 0;
+      for (const level of order) {
+        const bucket = buckets[level];
+        let added = false;
+        while (indices[level] < bucket.length) {
+          const r = bucket[indices[level]];
+          indices[level]++;
+          if (usedGB + r.data_size_gb <= budgetGB) {
+            bulkSelected.push(r);
+            usedGB += r.data_size_gb;
+            added = true;
+            break;
+          }
+        }
+        if (!added) stuck++;
+      }
+    }
+  } else {
+    switch (strategy) {
+      case 'danger-first':
+        candidates.sort((a, b) => {
+          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
+          if (da !== db) return da - db;
+          return (a.live_seeders + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + (sBonus[b.swarm_state] || 0)) + jitter();
+        });
+        break;
+      case 'anna-formula':
+        candidates.sort((a, b) => {
+          const sa = a.anna_score >= 0 ? a.anna_score : 1e9;
+          const sb = b.anna_score >= 0 ? b.anna_score : 1e9;
+          return sa - sb + jitter();
+        });
+        break;
+      case 'smallest-first':
+        candidates.sort((a, b) => a.data_size_gb - b.data_size_gb + jitter() * 0.5);
+        break;
+      case 'biggest-impact':
+        candidates.sort((a, b) => {
+          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
+          if (da !== db) return da - db;
+          return b.data_size_gb - a.data_size_gb + jitter();
+        });
+        break;
+    }
+    bulkSelected = [];
+    let usedGB = 0;
+    for (const r of candidates) {
+      if (usedGB + r.data_size_gb > budgetGB) continue;
+      bulkSelected.push(r);
+      usedGB += r.data_size_gb;
+    }
+  }
+
+  const totalGB = bulkSelected.reduce((s, r) => s + r.data_size_gb, 0);
+  const counts = { dead: 0, critical: 0, endangered: 0, healthy: 0 };
+  bulkSelected.forEach(r => { if (counts[r.danger] !== undefined) counts[r.danger]++; });
+
+  document.getElementById('bulk-count').textContent = bulkSelected.length.toLocaleString();
+  document.getElementById('bulk-size').textContent = totalGB >= 1024 ? (totalGB / 1024).toFixed(1) + ' TB' : totalGB.toFixed(1) + ' GB';
+  document.getElementById('bulk-dead').textContent = counts.dead.toLocaleString();
+  document.getElementById('bulk-crit').textContent = counts.critical.toLocaleString();
+  document.getElementById('bulk-result').style.display = '';
+  document.getElementById('bulk-clear-btn').style.display = '';
+  document.getElementById('bulk-gen-btn').textContent = '\u21BB Reroll';
+
+  const selectedBtihs = new Set(bulkSelected.map(r => r.btih));
+  filtered = filtered.filter(r => selectedBtihs.has(r.btih));
+  document.getElementById('count-line').textContent =
+    'Showing ' + filtered.length.toLocaleString() + ' selected of ' + allRows.length.toLocaleString() + ' torrents (seed generator active)';
+  document.getElementById('table-wrap').classList.add('bulk-filtered');
+  shown = 0;
+  document.getElementById('tbody').innerHTML = '';
+  renderPage();
+}
+
+function clearBulk() {
+  bulkSelected = [];
+  document.getElementById('bulk-result').style.display = 'none';
+  document.getElementById('bulk-clear-btn').style.display = 'none';
+  document.getElementById('bulk-gen-btn').textContent = 'Generate';
+  document.getElementById('table-wrap').classList.remove('bulk-filtered');
+  render();
+}
+
+function downloadBulkMagnets() {
+  if (!bulkSelected.length) return;
+  const content = bulkSelected.map(r => '# ' + r.name + ' (' + r.data_size_gb + ' GB, ' + r.danger + ')\n' + r.magnet).join('\n\n');
+  dl('ator_seed_pack.txt', content, 'text/plain');
+}
+
+function copyBulkMagnets() {
+  if (!bulkSelected.length) return;
+  const magnets = bulkSelected.map(r => r.magnet).join('\n');
+  navigator.clipboard.writeText(magnets).then(() => {
+    const btn = document.querySelector('.bulk-actions .btn:nth-child(2)');
+    const orig = btn.textContent;
+    btn.textContent = '\u2713 Copied!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+document.querySelector('.table-wrap').addEventListener('scroll', function () {
+  if (this.scrollTop + this.clientHeight >= this.scrollHeight - 300 && shown < filtered.length) renderPage();
+});
+
+init();

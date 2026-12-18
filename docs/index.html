@@ -4,198 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ATor — Torrent Swarm Triage</title>
-<style>
-:root {
-  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
-  --text: #e6edf3; --text2: #8b949e; --red: #f85149; --orange: #d29922;
-  --yellow: #e3b341; --green: #3fb950; --blue: #58a6ff; --purple: #bc8cff;
-  --critwhite: #ffffff; --critred: #d30000; --critorange: #ec5200; --crityellow: #dfd400; --critgreen: #00c524; 
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
-a { color: var(--blue); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.container { padding: 20px; }
-
-/* Header — CSS Grid layout
-   Row 1: title | torrent-stats | tb-stats | help
-   Row 2: seedgen spans under title+stats  | help continues
-   The help box spans both rows on the right. Seed gen tucks
-   into the dead space under the shorter stats. */
-.header-row {
-  display: grid;
-  grid-template-columns: auto 1fr minmax(250px, 380px);
-  grid-template-rows: auto auto;
-  grid-template-areas:
-    "title    stats     help"
-    "seedgen  seedgen   help";
-  gap: 8px 16px;
-  margin-bottom: 16px;
-  align-items: start;
-}
-.header { grid-area: title; min-width: 240px; align-self: start; }
-.header h1 { font-size: 24px; margin-bottom: 2px; white-space: nowrap; }
-.header h1 span { color: var(--red); }
-.subtitle { color: var(--text2); font-size: 13px; margin-bottom: 2px; }
-.scrape-time { color: var(--text); font-size: 15px; }
-
-/* Stats */
-.stats-grid { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
-.stats-wrap { grid-area: stats; display: flex; gap: 24px; align-self: start; justify-self: center; }
-.stats-section { display: flex; flex-direction: column; gap: 4px; }
-.stats-torrents { }
-.stats-terabytes { }
-.stats-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); font-weight: 600; text-align: center; }
-.stat-card { background: var(--bg2); border: 1px solid var(--critwhite); border-radius: 6px; padding: 6px 8px; text-align: center; min-width: 60px; }
-.stat-card .num { font-size: 20px; font-weight: 700; line-height: 1.2; }
-.stat-card .lbl { color: var(--text2); font-size: 12px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
-.stat-card.dead { border-color: var(--critred); }
-.stat-card.dead .num { color: var(--red); }
-.stat-card.critical { border-color: var(--critorange); }
-.stat-card.critical .num { color: var(--orange); }
-.stat-card.endangered { border-color: var(--crityellow); }
-.stat-card.endangered .num { color: var(--yellow); }
-.stat-card.healthy { border-color: var(--critgreen); }
-.stat-card.healthy .num { color: var(--green); }
-
-/* Bulk Seed Generator — grid row 2, under title + stats */
-.bulk-gen { grid-area: seedgen; justify-self: start; }
-.bulk-gen-inner { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.bulk-top { flex: 0 1 auto; min-width: 180px; }
-.bulk-title { font-size: 15px; font-weight: 700; color: var(--text); }
-.bulk-desc { color: var(--text2); font-size: 11px; line-height: 1.4; margin-top: 2px; }
-.bulk-inputs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.bulk-inputs select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
-.bulk-space-row { display: flex; gap: 3px; }
-.bulk-space-row input { width: 90px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
-.bulk-space-row select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
-.bulk-result { margin-bottom: 12px; display: flex; }
-.bulk-result-inner { background: var(--bg2); border: 1px solid var(--blue); border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.bulk-stats-row { display: flex; gap: 4px; flex-wrap: wrap; }
-.bulk-stats-row .stat-card { padding: 4px 8px; min-width: 55px; }
-.bulk-stats-row .stat-card .num { font-size: 15px; }
-.bulk-stats-row .stat-card .lbl { font-size: 10px; }
-.bulk-actions { display: flex; gap: 6px; }
-.btn-sm { padding: 4px 10px; font-size: 11px; }
-.bulk-skip-dead { font-size: 11px; color: var(--text2); display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
-.bulk-skip-dead input { cursor: pointer; }
-.table-wrap.bulk-filtered { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
-
-/* Controls */
-.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
-.controls select, .controls input {
-  background: var(--bg2); border: 1px solid var(--border); color: var(--text);
-  padding: 5px 8px; border-radius: 6px; font-size: 13px; outline: none;
-}
-.controls select:focus, .controls input:focus { border-color: var(--blue); }
-.btn { background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 600; }
-.btn:hover { border-color: var(--blue); color: var(--blue); }
-.btn-primary { background: var(--blue); color: #fff; border: none; }
-.btn-primary:hover { background: #4090e0; }
-.search-box { min-width: 180px; }
-
-/* Count line */
-.count-line { color: var(--text2); font-size: 12px; margin-bottom: 6px; }
-
-/* Table */
-.table-wrap { overflow-x: auto; max-height: calc(100vh - 340px); overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
-table { width: 100%; border-collapse: collapse; min-width: 900px; }
-thead { position: sticky; top: 0; z-index: 2; }
-th { background: var(--bg2); padding: 8px 6px; text-align: left; font-size: 11px; color: var(--text2); cursor: pointer; user-select: none; white-space: nowrap; border-bottom: 2px solid var(--border); text-transform: uppercase; letter-spacing: 0.3px; }
-th:hover { color: var(--text); }
-th.sort-asc::after { content: ' ▲'; color: var(--blue); }
-th.sort-desc::after { content: ' ▼'; color: var(--blue); }
-td { padding: 5px 6px; border-bottom: 1px solid var(--border); font-size: 13px; white-space: nowrap; }
-td.name-col { white-space: normal; word-break: break-all; max-width: 350px; font-size: 12px; }
-tr:hover { background: var(--bg2); }
-tr.danger-dead { border-left: 3px solid var(--red); }
-tr.danger-critical { border-left: 3px solid var(--orange); }
-tr.danger-endangered { border-left: 3px solid var(--yellow); }
-tr.danger-healthy { border-left: 3px solid var(--green); }
-
-/* Badges */
-.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-.badge-dead { background: #f8514922; color: var(--red); }
-.badge-critical { background: #d2992222; color: var(--orange); }
-.badge-endangered { background: #e3b34122; color: var(--yellow); }
-.badge-healthy { background: #3fb95022; color: var(--green); }
-.badge-unknown { background: var(--bg3); color: var(--text2); }
-
-/* Delta */
-.delta-neg { color: var(--red); font-size: 11px; }
-.delta-pos { color: var(--green); font-size: 11px; }
-.delta-zero { color: var(--text2); font-size: 11px; }
-
-/* Magnet button */
-.mag { background: none; border: 1px solid var(--border); color: var(--blue); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
-.mag:hover { background: var(--bg3); }
-.mag.ok { color: var(--green); border-color: var(--green); }
-
-/* Loading */
-.loading { text-align: center; padding: 60px 20px; color: var(--text2); }
-.loading .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Footer */
-.footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text2); font-size: 12px; line-height: 1.6; }
-
-/* How to help — spans both rows on the right */
-.help-box { grid-area: help; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 12px; line-height: 1.6; align-self: stretch; }
-.help-box h3 { font-size: 14px; margin-bottom: 6px; color: var(--text); text-align: center; }
-.help-box ol { padding-left: 20px; }
-.help-box code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 10px; }
-
-/* Responsive */
-@media (max-width: 768px) {
-  .header-row {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "title"
-      "stats"
-      "seedgen"
-      "help";
-  }
-  .stats-grid { width: 100%; }
-  .controls { flex-direction: column; }
-  .controls select, .controls input, .btn { width: 100%; }
-  .bulk-gen-inner { flex-direction: column; align-items: stretch; }
-  .bulk-inputs { flex-direction: column; }
-  .bulk-inputs select, .bulk-inputs .btn { width: 100%; }
-  .bulk-space-row { width: 100%; }
-  .bulk-space-row input { flex: 1; }
-  .bulk-result-inner { flex-direction: column; }
-  .bulk-actions { flex-direction: column; }
-  .bulk-actions .btn { width: 100%; }
-}
-</style>
+<link rel="stylesheet" href="css/shared.css">
+<link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body>
+<script src="js/shared.js"></script>
+<script>injectNav('dashboard');</script>
+
 <div class="container">
   <div class="header-row">
     <div class="header">
-      <h1><span>&#9760;</span> ATor — Torrent Swarm Triage</h1>
+      <h1><span>&#9760;</span> Torrent Swarm Triage</h1>
       <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm.</div>
-      <div class="scrape-time">Last scrape: <span id="h-time">loading…</span> ago · <span id="h-total">—</span> torrents</div>
+      <div class="scrape-time">Last Scrape: <span id="h-time">loading&hellip;</span> ago &middot; <span id="h-total">&mdash;</span> torrents</div>
     </div>
     <div class="stats-wrap">
       <div class="stats-section stats-torrents">
         <div class="stats-label">Torrents</div>
         <div class="stats-grid">
-          <div class="stat-card"><div class="num" id="s-total">—</div><div class="lbl">Total</div></div>
-          <div class="stat-card dead"><div class="num" id="s-dead">—</div><div class="lbl">Dead</div></div>
-          <div class="stat-card critical"><div class="num" id="s-critical">—</div><div class="lbl">Critical</div></div>
-          <div class="stat-card endangered"><div class="num" id="s-endangered">—</div><div class="lbl">Endangered</div></div>
-          <div class="stat-card healthy"><div class="num" id="s-healthy">—</div><div class="lbl">Healthy</div></div>
+          <div class="stat-card"><div class="num" id="s-total">&mdash;</div><div class="lbl">Total</div></div>
+          <div class="stat-card dead"><div class="num" id="s-dead">&mdash;</div><div class="lbl">Dead</div></div>
+          <div class="stat-card critical"><div class="num" id="s-critical">&mdash;</div><div class="lbl">Critical</div></div>
+          <div class="stat-card endangered"><div class="num" id="s-endangered">&mdash;</div><div class="lbl">Endangered</div></div>
+          <div class="stat-card healthy"><div class="num" id="s-healthy">&mdash;</div><div class="lbl">Healthy</div></div>
         </div>
       </div>
       <div class="stats-section stats-terabytes">
         <div class="stats-label">Terabytes</div>
         <div class="stats-grid">
-          <div class="stat-card"><div class="num" id="s-total-tb">—</div><div class="lbl">Total</div></div>
-          <div class="stat-card dead"><div class="num" id="s-dead-tb">—</div><div class="lbl">Dead</div></div>
-          <div class="stat-card critical"><div class="num" id="s-crit-tb">—</div><div class="lbl">Critical</div></div>
-          <div class="stat-card endangered"><div class="num" id="s-endang-tb">—</div><div class="lbl">Endangered</div></div>
-          <div class="stat-card healthy"><div class="num" id="s-healthy-tb">—</div><div class="lbl">Healthy</div></div>
+          <div class="stat-card"><div class="num" id="s-total-tb">&mdash;</div><div class="lbl">Total</div></div>
+          <div class="stat-card dead"><div class="num" id="s-dead-tb">&mdash;</div><div class="lbl">Dead</div></div>
+          <div class="stat-card critical"><div class="num" id="s-crit-tb">&mdash;</div><div class="lbl">Critical</div></div>
+          <div class="stat-card endangered"><div class="num" id="s-endang-tb">&mdash;</div><div class="lbl">Endangered</div></div>
+          <div class="stat-card healthy"><div class="num" id="s-healthy-tb">&mdash;</div><div class="lbl">Healthy</div></div>
         </div>
       </div>
     </div>
@@ -212,7 +53,7 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
     <div class="bulk-gen" id="bulk-gen">
       <div class="bulk-gen-inner">
         <div class="bulk-top">
-          <div class="bulk-title">&#9889; Seed Generator</div>
+          <div class="bulk-title"><span class="icon icon-zap"></span> Seed Generator</div>
           <p class="bulk-desc">How much space can you give? We'll pick the most critical torrents that fit.</p>
         </div>
         <div class="bulk-inputs">
@@ -231,36 +72,35 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
             <option value="biggest-impact">Biggest rescue first</option>
           </select>
           <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead</label>
-          <button class="btn btn-primary" onclick="generateBulk()">Generate</button>
-          <button class="btn btn-sm" id="bulk-clear-btn" onclick="clearBulk()" style="display:none">✕ Clear</button>
+          <button class="btn btn-primary" id="bulk-gen-btn" onclick="generateBulk()">Generate</button>
+          <button class="btn btn-sm" id="bulk-clear-btn" onclick="clearBulk()" style="display:none">&#10005; Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="bulk-result" id="bulk-result" style="display:none">
+      <div class="bulk-result-inner">
+        <div class="bulk-stats-row">
+          <div class="stat-card"><div class="num" id="bulk-count">&mdash;</div><div class="lbl">Torrents</div></div>
+          <div class="stat-card"><div class="num" id="bulk-size">&mdash;</div><div class="lbl">Size</div></div>
+          <div class="stat-card dead"><div class="num" id="bulk-dead">&mdash;</div><div class="lbl">Dead</div></div>
+          <div class="stat-card critical"><div class="num" id="bulk-crit">&mdash;</div><div class="lbl">Critical</div></div>
+        </div>
+        <div class="bulk-actions">
+          <button class="btn btn-primary btn-sm" onclick="downloadBulkMagnets()"><span class="icon icon-sm icon-download"></span> Download</button>
+          <button class="btn btn-sm" onclick="copyBulkMagnets()"><span class="icon icon-sm icon-heart-plus"></span> Copy All</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="bulk-result" id="bulk-result" style="display:none">
-    <div class="bulk-result-inner">
-      <div class="bulk-stats-row">
-        <div class="stat-card"><div class="num" id="bulk-count">—</div><div class="lbl">Torrents</div></div>
-        <div class="stat-card"><div class="num" id="bulk-size">—</div><div class="lbl">Size</div></div>
-        <div class="stat-card dead"><div class="num" id="bulk-dead">—</div><div class="lbl">Dead</div></div>
-        <div class="stat-card critical"><div class="num" id="bulk-crit">—</div><div class="lbl">Critical</div></div>
-      </div>
-      <div class="bulk-actions">
-        <button class="btn btn-primary btn-sm" onclick="downloadBulkMagnets()">&#128279; Download</button>
-        <button class="btn btn-sm" onclick="copyBulkMagnets()">&#128203; Copy All</button>
-      </div>
-    </div>
-  </div>
-
   <div class="controls">
-    <input type="text" class="search-box" id="f-search" placeholder="Search by name…" oninput="render()">
+    <input type="text" class="search-box" id="f-search" placeholder="Search by name&hellip;" oninput="render()">
     <select id="f-danger" onchange="render()">
       <option value="">All Danger Levels</option>
       <option value="dead">Dead (0)</option>
-      <option value="critical">Critical (1–2)</option>
-      <option value="endangered">Endangered (3–5)</option>
-      <option value="healthy">Healthy (>5)</option>
+      <option value="critical">Critical (1&ndash;2)</option>
+      <option value="endangered">Endangered (3&ndash;5)</option>
+      <option value="healthy">Healthy (&gt;5)</option>
     </select>
     <select id="f-source" onchange="render()"><option value="">All Sources</option></select>
     <select id="f-type" onchange="render()">
@@ -273,374 +113,51 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
     <input type="number" id="f-anna-min" placeholder="Min Score" step="any" style="width:95px" oninput="render()">
     <input type="number" id="f-anna-max" placeholder="Max Score" step="any" style="width:95px" oninput="render()">
     <select id="f-sort" onchange="render()">
-      <option value="seeders_asc">Seeders ↑ (most urgent)</option>
-      <option value="seeders_desc">Seeders ↓</option>
-      <option value="anna_asc">Anna's Formula ↑</option>
-      <option value="anna_desc">Anna's Formula ↓</option>
-      <option value="size_desc">Size ↓ (largest first)</option>
-      <option value="size_asc">Size ↑ (smallest first)</option>
-      <option value="change_asc">Change ↑ (biggest drop)</option>
+      <option value="seeders_asc">Seeders &uarr; (most urgent)</option>
+      <option value="seeders_desc">Seeders &darr;</option>
+      <option value="anna_asc">Anna's Formula &uarr;</option>
+      <option value="anna_desc">Anna's Formula &darr;</option>
+      <option value="size_desc">Size &darr; (largest first)</option>
+      <option value="size_asc">Size &uarr; (smallest first)</option>
+      <option value="change_asc">Change &uarr; (biggest drop)</option>
     </select>
-    <button class="btn" onclick="exportMagnets()">&#128279; Export Magnets</button>
-    <button class="btn" onclick="exportCSV()">&#128190; Export CSV</button>
+    <button class="btn" onclick="exportMagnets()"><span class="icon icon-sm icon-download"></span> Export Magnets</button>
+    <button class="btn" onclick="exportCSV()"><span class="icon icon-sm icon-download"></span> Export CSV</button>
   </div>
 
   <div class="count-line" id="count-line"></div>
 
   <div class="loading" id="loading">
     <div class="spinner"></div>
-    <div>Loading torrent data…</div>
+    <div>Loading torrent data&hellip;</div>
   </div>
 
   <div class="table-wrap" id="table-wrap" style="display:none">
     <table>
       <thead><tr>
-        <th data-col="danger" onclick="setSort('danger')">Status</th>
-        <th data-col="live_seeders" onclick="setSort('live_seeders')">Seeders</th>
-        <th data-col="change" onclick="setSort('change')">Change</th>
-        <th data-col="live_leechers" onclick="setSort('live_leechers')">Leechers</th>
-        <th data-col="old_seeders" onclick="setSort('old_seeders')">Baseline</th>
-        <th data-col="data_size_gb" onclick="setSort('data_size_gb')">Size GB</th>
-        <th data-col="anna_score" onclick="setSort('anna_score')">Anna Score</th>
-        <th data-col="source" onclick="setSort('source')">Source</th>
-        <th data-col="name" onclick="setSort('name')">Name</th>
-        <th>Magnet</th>
+        <th data-col="danger" onclick="setSort('danger')">Status <span class="icon icon-info th-info" title="Danger level based on live seeder count: dead (0), critical (1-2), endangered (3-5), healthy (>5)"></span></th>
+        <th data-col="live_seeders" onclick="setSort('live_seeders')">Seeders <span class="icon icon-info th-info" title="Current number of people seeding the complete torrent"></span></th>
+        <th data-col="change" onclick="setSort('change')">Change <span class="icon icon-info th-info" title="Seeder count change since last scrape (every 6 hours)"></span></th>
+        <th data-col="live_leechers" onclick="setSort('live_leechers')">Leechers <span class="icon icon-info th-info" title="People currently downloading or sharing partial data"></span></th>
+        <th data-col="swarm_state" onclick="setSort('swarm_state')">Swarm <span class="icon icon-info th-info" title="need seeds = overwhelmed by demand, fragments = dead but partial data being shared, stable = supply meets demand, gone = no peers at all"></span></th>
+        <th data-col="old_seeders" onclick="setSort('old_seeders')">Baseline <span class="icon icon-info th-info" title="Seeder count from Anna's Archive catalog (the original baseline before live scraping)"></span></th>
+        <th data-col="data_size_gb" onclick="setSort('data_size_gb')">Size GB <span class="icon icon-info th-info" title="Total size of the torrent data in gigabytes"></span></th>
+        <th data-col="anna_score" onclick="setSort('anna_score')">Anna Score <span class="icon icon-info th-info" title="Anna's seeding priority formula: lower = more urgent"></span></th>
+        <th data-col="source" onclick="setSort('source')">Source <span class="icon icon-info th-info" title="Which Anna's Archive collection this torrent belongs to"></span></th>
+        <th data-col="name" onclick="setSort('name')">Name <span class="icon icon-info th-info" title="Torrent file name from the catalog"></span></th>
+        <th>Magnet <span class="icon icon-info th-info" title="Copy the magnet link to paste into your torrent client"></span></th>
       </tr></thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
 
   <div class="footer">
-    <strong>ATor</strong> — Helping to preserve humanity's library, one torrent at a time.<br>
-    Seeding formula: <code>(seeders + 0.1 × leechers) × size_fraction + random(0, 2)</code> — from Anna's Archive torrent page.<br>
-    Tool: <a href="https://github.com/Project-ELYX/ATor">github.com/Project-ELYX/ATor</a> · Data: Anna's Archive combined torrent catalog (Dec 10 2026)
+    <strong>ATor:</strong> Helping to preserve humanity's library, one torrent at a time.<br>
+    Seeding formula: <code>(seeders + 0.1 &times; leechers) &times; size_fraction + random(0, 2)</code> from Anna's Archive torrent page.<br>
+    Tool: <a href="https://github.com/Project-ELYX/ATor">github.com/Project-ELYX/ATor</a> &middot; Data: Anna's Archive combined torrent catalog (Dec 10 2026 baseline), rolling updates.
   </div>
 </div>
 
-<script>
-function timeAgo(isoStr) {
-  if (!isoStr) return 'unknown';
-  const diff = Date.now() - new Date(isoStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) return mins + 'm';
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return hrs + 'h';
-  const days = Math.floor(hrs / 24);
-  if (days === 1) return '1 day';
-  return days + ' days';
-}
-
-const DATA_URL = 'swarm_triage.json';
-let allRows = [], filtered = [], sortCol = 'live_seeders', sortDir = 'asc';
-const PAGE = 300;
-let shown = 0;
-
-async function init() {
-  try {
-    const r = await fetch(DATA_URL);
-    if (!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    allRows = d.rows;
-    const s = d.stats;
-
-    document.getElementById('h-total').textContent = s.total.toLocaleString();
-    document.getElementById('h-time').textContent = timeAgo(d.stats.scrape_time);
-    document.getElementById('s-total').textContent = s.total.toLocaleString();
-    document.getElementById('s-dead').textContent = s.dead.toLocaleString();
-    document.getElementById('s-critical').textContent = s.critical.toLocaleString();
-    document.getElementById('s-endangered').textContent = s.endangered.toLocaleString();
-    document.getElementById('s-healthy').textContent = s.healthy.toLocaleString();
-    document.getElementById('s-dead-tb').textContent = s.dead_tb;
-    document.getElementById('s-crit-tb').textContent = s.critical_tb;
-    document.getElementById('s-total-tb').textContent = s.total_tb;
-    document.getElementById('s-endang-tb').textContent = s.endangered_tb;
-    document.getElementById('s-healthy-tb').textContent = s.healthy_tb;
-
-    // Populate source dropdown
-    const sources = [...new Set(allRows.map(r => r.source))].sort();
-    const sel = document.getElementById('f-source');
-    sources.forEach(src => { const o = document.createElement('option'); o.value = src; o.textContent = src; sel.appendChild(o); });
-
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('table-wrap').style.display = '';
-    render();
-  } catch(e) {
-    document.getElementById('loading').innerHTML = '<div style="color:var(--red)">Failed to load data: ' + e.message + '</div><div style="margin-top:8px">Make sure swarm_triage.json is in the same directory.</div>';
-  }
-}
-
-function render() {
-  const danger = document.getElementById('f-danger').value;
-  const source = document.getElementById('f-source').value;
-  const type = document.getElementById('f-type').value;
-  const minGB = parseFloat(document.getElementById('f-min').value) || 0;
-  const maxGB = parseFloat(document.getElementById('f-max').value) || Infinity;
-  const annaMin = parseFloat(document.getElementById('f-anna-min').value);
-  const annaMax = parseFloat(document.getElementById('f-anna-max').value);
-  const hasAnnaMin = !isNaN(annaMin);
-  const hasAnnaMax = !isNaN(annaMax);
-  const search = document.getElementById('f-search').value.toLowerCase();
-
-  filtered = allRows.filter(r => {
-    if (danger && r.danger !== danger) return false;
-    if (source && r.source !== source) return false;
-    if (type === 'content' && r.is_metadata) return false;
-    if (type === 'metadata' && !r.is_metadata) return false;
-    if (r.data_size_gb < minGB || r.data_size_gb > maxGB) return false;
-    if (hasAnnaMin && (r.anna_score < 0 || r.anna_score < annaMin)) return false;
-    if (hasAnnaMax && (r.anna_score < 0 || r.anna_score > annaMax)) return false;
-    if (search && !r.name.toLowerCase().includes(search)) return false;
-    return true;
-  });
-
-  const dOrder = {dead:0,critical:1,endangered:2,healthy:3,unknown:4};
-  filtered.sort((a, b) => {
-    let va, vb;
-    switch(sortCol) {
-      case 'danger': va = dOrder[a.danger]??4; vb = dOrder[b.danger]??4; break;
-      case 'change':
-        va = a.live_seeders >= 0 ? a.live_seeders - (a.prev_seeders !== undefined ? a.prev_seeders : a.live_seeders) : -1e9;
-        vb = b.live_seeders >= 0 ? b.live_seeders - (b.prev_seeders !== undefined ? b.prev_seeders : b.live_seeders) : -1e9;
-        break;
-      case 'source': case 'name': va = a[sortCol]; vb = b[sortCol]; return sortDir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-      case 'delta': va = a.live_seeders >= 0? a.live_seeders - a.old_seeders: null;vb = b.live_seeders >= 0? b.live_seeders - b.old_seeders: null;
-  break;
-      default: va = a[sortCol]; vb = b[sortCol];
-    }
-  if (va === null || va === undefined || !Number.isFinite(va)) {
-    va = sortDir === 'asc' ? Infinity : -Infinity;
-  }
-
-  if (vb === null || vb === undefined || !Number.isFinite(vb)) {
-    vb = sortDir === 'asc' ? Infinity : -Infinity;
-  }
-    return sortDir==='asc' ? va - vb : vb - va;
-  });
-
-  document.getElementById('count-line').textContent =
-    `Showing ${filtered.length.toLocaleString()} of ${allRows.length.toLocaleString()} torrents`;
-
-  // Update sort headers
-  document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc','sort-desc'));
-  document.querySelectorAll('th').forEach(th => {
-  if (th.dataset.col === sortCol) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
-});
-
-  shown = 0;
-  document.getElementById('tbody').innerHTML = '';
-  renderPage();
-}
-
-function renderPage() {
-  const tbody = document.getElementById('tbody');
-  const end = Math.min(shown + PAGE, filtered.length);
-  let h = '';
-  for (let i = shown; i < end; i++) {
-    const r = filtered[i];
-    const prev = r.prev_seeders !== undefined ? r.prev_seeders : r.live_seeders;
-    const chg = r.live_seeders >= 0 ? r.live_seeders - prev : null;
-    const chgHtml = chg === null ? '—' : chg < 0 ? `<span class="delta-neg">${chg}</span>` : chg > 0 ? `<span class="delta-pos">+${chg}</span>` : `<span class="delta-zero">±0</span>`;
-    const bl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
-    const blHtml = bl === null ? '' : bl < 0 ? `<span class="delta-neg">${bl}</span>` : bl > 0 ? `<span class="delta-pos">+${bl}</span>` : `<span class="delta-zero">±0</span>`;
-    h += `<tr class="danger-${r.danger}">
-      <td><span class="badge badge-${r.danger}">${r.danger}</span></td>
-      <td>${r.live_seeders >= 0 ? r.live_seeders : '—'}</td>
-      <td>${chgHtml}</td>
-      <td>${r.live_leechers >= 0 ? r.live_leechers : '—'}</td>
-      <td>${r.old_seeders} ${blHtml}</td>
-      <td>${r.data_size_gb}</td>
-      <td>${r.anna_score >= 0 ? r.anna_score.toFixed(1) : '—'}</td>
-      <td>${esc(String(r.source ?? ''))}</td>
-      <td class="name-col" title="${esc(r.name)}">${esc(r.name)}</td>
-      <td><button class="mag" onclick="cpMag(this,${i})">copy</button></td>
-    </tr>`;
-  }
-  tbody.insertAdjacentHTML('beforeend', h);
-  shown = end;
-}
-
-function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-function setSort(col) {
-  if (sortCol === col) {
-    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-  } else {
-    sortCol = col;
-    sortDir = 'asc';
-  }
-  render();
-}
-
-document.getElementById('f-sort').addEventListener('change', function() {
-  const v = this.value.split('_');
-  sortCol = {seeders:'live_seeders',anna:'anna_score',size:'data_size_gb',change:'change'}[v[0]] || v[0];
-  sortDir = v[1];
-  render();
-});
-
-function cpMag(btn, idx) {
-  const r = filtered[idx];
-  if (r && r.magnet) {
-    navigator.clipboard.writeText(r.magnet).then(() => {
-      btn.textContent = '✓'; btn.classList.add('ok');
-      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
-    });
-  }
-}
-
-function exportMagnets() {
-  const m = filtered.filter(r => r.magnet).map(r => r.magnet).join('\n');
-  dl('anna_magnets.txt', m, 'text/plain');
-}
-
-function exportCSV() {
-  const cols = ['btih','danger','live_seeders','prev_seeders','live_leechers','old_seeders','data_size_gb','anna_score','source','name','magnet'];
-  let c = cols.join(',') + '\n';
-  filtered.forEach(r => {
-    c += cols.map(k => { let v = r[k]; return typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(',') + '\n';
-  });
-  dl('anna_triage.csv', c, 'text/csv');
-}
-
-function dl(name, content, type) {
-  const b = new Blob([content], {type});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = name; a.click();
-}
-
-// Bulk Seed Generator
-let bulkSelected = [];
-
-function generateBulk() {
-  const spaceVal = parseFloat(document.getElementById('bulk-space').value);
-  if (!spaceVal || spaceVal <= 0) { alert('Enter your available space'); return; }
-  const unit = document.getElementById('bulk-unit').value;
-  const budgetGB = unit === 'tb' ? spaceVal * 1024 : spaceVal;
-  const strategy = document.getElementById('bulk-strategy').value;
-  const skipDead = document.getElementById('bulk-skip-dead').checked;
-
-  let candidates = filtered.filter(r => r.magnet && r.data_size_gb > 0);
-  if (skipDead) candidates = candidates.filter(r => r.danger !== 'dead');
-
-  const dOrder = {dead:0, critical:1, endangered:2, healthy:3, unknown:4};
-
-  if (strategy === 'mixed-rescue') {
-    // Bucket by danger level, sort each by fewest seeders
-    const buckets = {dead:[], critical:[], endangered:[], healthy:[]};
-    candidates.forEach(r => { if (buckets[r.danger]) buckets[r.danger].push(r); });
-    Object.values(buckets).forEach(b => b.sort((a, b) => a.live_seeders - b.live_seeders));
-    // Round-robin: critical, endangered, dead, repeat — live ones first so you get immediate downloads
-    const order = skipDead ? ['critical','endangered','healthy'] : ['critical','endangered','dead'];
-    const indices = {dead:0, critical:0, endangered:0, healthy:0};
-    bulkSelected = [];
-    let usedGB = 0, stuck = 0;
-    while (stuck < order.length) {
-      stuck = 0;
-      for (const level of order) {
-        const bucket = buckets[level];
-        let added = false;
-        while (indices[level] < bucket.length) {
-          const r = bucket[indices[level]];
-          indices[level]++;
-          if (usedGB + r.data_size_gb <= budgetGB) {
-            bulkSelected.push(r);
-            usedGB += r.data_size_gb;
-            added = true;
-            break;
-          }
-        }
-        if (!added) stuck++;
-      }
-    }
-  } else {
-    switch (strategy) {
-      case 'danger-first':
-        candidates.sort((a, b) => {
-          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
-          if (da !== db) return da - db;
-          return a.live_seeders - b.live_seeders;
-        });
-        break;
-      case 'anna-formula':
-        candidates.sort((a, b) => {
-          const sa = a.anna_score >= 0 ? a.anna_score : 1e9;
-          const sb = b.anna_score >= 0 ? b.anna_score : 1e9;
-          return sa - sb;
-        });
-        break;
-      case 'smallest-first':
-        candidates.sort((a, b) => a.data_size_gb - b.data_size_gb);
-        break;
-      case 'biggest-impact':
-        candidates.sort((a, b) => {
-          const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
-          if (da !== db) return da - db;
-          return b.data_size_gb - a.data_size_gb;
-        });
-        break;
-    }
-    bulkSelected = [];
-    let usedGB = 0;
-    for (const r of candidates) {
-      if (usedGB + r.data_size_gb > budgetGB) continue;
-      bulkSelected.push(r);
-      usedGB += r.data_size_gb;
-    }
-  }
-
-  const totalGB = bulkSelected.reduce((s, r) => s + r.data_size_gb, 0);
-  const counts = {dead: 0, critical: 0, endangered: 0, healthy: 0};
-  bulkSelected.forEach(r => { if (counts[r.danger] !== undefined) counts[r.danger]++; });
-
-  document.getElementById('bulk-count').textContent = bulkSelected.length.toLocaleString();
-  document.getElementById('bulk-size').textContent = totalGB >= 1024 ? (totalGB / 1024).toFixed(1) + ' TB' : totalGB.toFixed(1) + ' GB';
-  document.getElementById('bulk-dead').textContent = counts.dead.toLocaleString();
-  document.getElementById('bulk-crit').textContent = counts.critical.toLocaleString();
-  document.getElementById('bulk-result').style.display = '';
-  document.getElementById('bulk-clear-btn').style.display = '';
-
-  // Filter main table to show selected torrents
-  const selectedBtihs = new Set(bulkSelected.map(r => r.btih));
-  filtered = filtered.filter(r => selectedBtihs.has(r.btih));
-  document.getElementById('count-line').textContent =
-    `Showing ${filtered.length.toLocaleString()} selected of ${allRows.length.toLocaleString()} torrents (seed generator active)`;
-  document.getElementById('table-wrap').classList.add('bulk-filtered');
-  shown = 0;
-  document.getElementById('tbody').innerHTML = '';
-  renderPage();
-}
-
-function clearBulk() {
-  bulkSelected = [];
-  document.getElementById('bulk-result').style.display = 'none';
-  document.getElementById('bulk-clear-btn').style.display = 'none';
-  document.getElementById('table-wrap').classList.remove('bulk-filtered');
-  render();
-}
-
-function downloadBulkMagnets() {
-  if (!bulkSelected.length) return;
-  const content = bulkSelected.map(r => `# ${r.name} (${r.data_size_gb} GB, ${r.danger})\n${r.magnet}`).join('\n\n');
-  dl('ator_seed_pack.txt', content, 'text/plain');
-}
-
-function copyBulkMagnets() {
-  if (!bulkSelected.length) return;
-  const magnets = bulkSelected.map(r => r.magnet).join('\n');
-  navigator.clipboard.writeText(magnets).then(() => {
-    const btn = document.querySelector('.bulk-actions .btn:nth-child(2)');
-    const orig = btn.textContent;
-    btn.textContent = '✓ Copied!';
-    setTimeout(() => btn.textContent = orig, 2000);
-  });
-}
-
-// Infinite scroll
-document.querySelector('.table-wrap').addEventListener('scroll', function() {
-  if (this.scrollTop + this.clientHeight >= this.scrollHeight - 300 && shown < filtered.length) renderPage();
-});
-
-init();
-</script>
+<script src="js/dashboard.js"></script>
 </body>
 </html>

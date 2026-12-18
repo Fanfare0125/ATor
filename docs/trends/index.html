@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATor — Swarm Trends</title>
+<link rel="stylesheet" href="../css/shared.css">
+<link rel="stylesheet" href="../css/trends.css">
+</head>
+<body>
+<script src="../js/shared.js"></script>
+<script>injectNav('trends');</script>
+
+<div class="container">
+  <div class="trends-hero">
+    <h1><span class="icon icon-lg icon-trending-up"></span> Swarm Trends</h1>
+    <p>Track how Anna's Archive torrent health changes over time: seeder counts, dead torrent recovery, and swarm-wide statistics.</p>
+  </div>
+
+  <div id="trends-status" class="trends-status" style="display:none">
+    <div class="collecting"><span class="icon icon-clock"></span> Collecting data&hellip;</div>
+    <p style="margin-top:12px;">The auto-scraper runs every 6 hours. Charts will appear after a few data points accumulate.</p>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Loading history&hellip;</div>
+  </div>
+
+  <div id="charts" style="display:none">
+    <div class="chart-section">
+      <h2>Torrent Health Over Time</h2>
+      <canvas id="chart-health" height="300"></canvas>
+    </div>
+    <div class="chart-section">
+      <h2>Data at Risk (TB)</h2>
+      <canvas id="chart-tb" height="300"></canvas>
+    </div>
+  </div>
+
+  <div class="footer">
+    <strong>ATor Trends:</strong> Historical tracking for Anna's Archive torrent swarm.<br>
+    Tool: <a href="https://github.com/Project-ELYX/ATor">github.com/Project-ELYX/ATor</a>
+  </div>
+</div>
+
+<script>
+var HISTORY_URL = 'https://raw.githubusercontent.com/Project-ELYX/ATor/data/history.jsonl';
+
+async function loadTrends() {
+  try {
+    var r = await fetch(HISTORY_URL);
+    if (!r.ok) throw new Error(r.status);
+    var text = await r.text();
+    var lines = text.trim().split('\n').map(function(l) { return JSON.parse(l); });
+
+    if (lines.length < 2) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('trends-status').style.display = '';
+      return;
+    }
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('charts').style.display = '';
+
+    var labels = lines.map(function(s) {
+      var d = new Date(s.scrape_time);
+      return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    });
+    var dead = lines.map(function(s) { return s.dead; });
+    var critical = lines.map(function(s) { return s.critical; });
+    var endangered = lines.map(function(s) { return s.endangered; });
+    var healthy = lines.map(function(s) { return s.healthy; });
+
+    drawChart('chart-health', labels, [
+      {label: 'Dead', data: dead, color: '#f85149'},
+      {label: 'Critical', data: critical, color: '#d29922'},
+      {label: 'Endangered', data: endangered, color: '#e3b341'},
+      {label: 'Healthy', data: healthy, color: '#3fb950'}
+    ]);
+
+    var deadTb = lines.map(function(s) { return s.dead_tb; });
+    var critTb = lines.map(function(s) { return s.critical_tb; });
+    var endangTb = lines.map(function(s) { return s.endangered_tb; });
+
+    drawChart('chart-tb', labels, [
+      {label: 'Dead TB', data: deadTb, color: '#f85149'},
+      {label: 'Critical TB', data: critTb, color: '#d29922'},
+      {label: 'Endangered TB', data: endangTb, color: '#e3b341'}
+    ]);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('trends-status').style.display = '';
+  }
+}
+
+function drawChart(canvasId, labels, series) {
+  var canvas = document.getElementById(canvasId);
+  var ctx = canvas.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  var rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 300 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '300px';
+  ctx.scale(dpr, dpr);
+
+  var w = rect.width, h = 300;
+  var pad = {top: 20, right: 20, bottom: 60, left: 60};
+  var plotW = w - pad.left - pad.right;
+  var plotH = h - pad.top - pad.bottom;
+
+  var allVals = [];
+  series.forEach(function(s) { allVals = allVals.concat(s.data); });
+  var maxVal = Math.max.apply(null, allVals) * 1.1;
+  if (maxVal === 0) maxVal = 1;
+
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#21262d';
+  ctx.lineWidth = 1;
+  for (var i = 0; i <= 4; i++) {
+    var y = pad.top + plotH - (plotH * i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxVal * i / 4).toLocaleString(), pad.left - 8, y + 4);
+  }
+
+  var step = Math.max(1, Math.floor(labels.length / 8));
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '10px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  for (var i = 0; i < labels.length; i += step) {
+    var x = pad.left + (plotW * i / (labels.length - 1 || 1));
+    ctx.save();
+    ctx.translate(x, h - pad.bottom + 12);
+    ctx.rotate(-0.5);
+    ctx.fillText(labels[i], 0, 0);
+    ctx.restore();
+  }
+
+  series.forEach(function(s) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var i = 0; i < s.data.length; i++) {
+      var x = pad.left + (plotW * i / (s.data.length - 1 || 1));
+      var y = pad.top + plotH - (plotH * s.data[i] / maxVal);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+
+  var legendX = pad.left + 10;
+  series.forEach(function(s, i) {
+    var y = pad.top + 6 + i * 16;
+    ctx.fillStyle = s.color;
+    ctx.fillRect(legendX, y, 12, 10);
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = '11px -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(s.label, legendX + 16, y + 9);
+  });
+}
+
+window.addEventListener('resize', function() {
+  loadTrends();
+});
+
+loadTrends();
+</script>
+</body>
+</html>
