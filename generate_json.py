@@ -12,6 +12,24 @@ import random
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
+
+EXTRA_TRACKERS = [
+    "udp://open.tracker.cl:1337/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://exodus.desync.com:6969/announce",
+]
+
+
+def enrich_magnet(magnet):
+    if not magnet:
+        return magnet
+    for tr in EXTRA_TRACKERS:
+        encoded = quote(tr, safe="")
+        if encoded not in magnet and tr not in magnet:
+            magnet += "&tr=" + encoded
+    return magnet
 
 
 def main():
@@ -70,7 +88,7 @@ def main():
                         "live_completed": lc,
                         "danger": danger,
                         "anna_score": -1,
-                        "magnet": r["magnet_link"],
+                        "magnet": enrich_magnet(r["magnet_link"]),
                         "aa_seeding": r["aa_was_seeding"] == "True",
                     }
                 )

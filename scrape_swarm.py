@@ -23,7 +23,13 @@ from pathlib import Path
 from collections import defaultdict
 from urllib.parse import urlparse
 
-TRACKER_URL = "udp://tracker.opentrackr.org:1337/announce"
+TRACKERS = [
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.tracker.cl:1337/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://exodus.desync.com:6969/announce",
+]
 BATCH_SIZE = 74
 TIMEOUT = 10
 MAX_RETRIES = 3
@@ -94,39 +100,34 @@ def load_torrents(path):
     return active
 
 
-def main():
-    repo_dir = Path(__file__).parent
-    torrent_file = repo_dir / (sys.argv[1] if len(sys.argv) > 1 else "torrentlist.json")
-    output_file = repo_dir / "swarm_triage.csv"
+def scrape_tracker(tracker_url, torrents):
+    host, port = parse_tracker(tracker_url)
+    print(f"\nTracker: {host}:{port}")
 
-    print(f"Loading torrents from {torrent_file}")
-    torrents = load_torrents(torrent_file)
-    print(f"Active torrents with btih: {len(torrents)}")
-
-    host, port = parse_tracker(TRACKER_URL)
-    print(f"Tracker: {host}:{port}")
-
-    resolved = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        resolved = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_DGRAM)
+    except socket.gaierror:
+        print(f"  Cannot resolve {host}, skipping")
+        return {}
     if not resolved:
-        print(f"Cannot resolve {host}")
-        sys.exit(1)
-    addr_info = resolved[0]
-    resolved_host = addr_info[4][0]
-    print(f"Resolved to: {resolved_host}")
+        print(f"  Cannot resolve {host}, skipping")
+        return {}
+    resolved_host = resolved[0][4][0]
+    print(f"  Resolved to: {resolved_host}")
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    print("Connecting to tracker...")
+    print("  Connecting...")
     connection_id = udp_connect(sock, resolved_host, port)
     if connection_id is None:
-        print("Failed to connect to tracker")
-        sys.exit(1)
-    print(f"Connected. Connection ID: {connection_id}")
+        print("  Failed to connect, skipping")
+        sock.close()
+        return {}
+    print(f"  Connected. Connection ID: {connection_id}")
 
     batches = []
     for i in range(0, len(torrents), BATCH_SIZE):
         batches.append(torrents[i : i + BATCH_SIZE])
-    print(f"Scraping {len(batches)} batches of up to {BATCH_SIZE}...")
 
     results = {}
     failed_batches = 0
@@ -136,11 +137,11 @@ def main():
         if batch_idx > 0 and batch_idx % reconnect_every == 0:
             connection_id = udp_connect(sock, resolved_host, port)
             if connection_id is None:
-                print(f"  Reconnect failed at batch {batch_idx}, retrying...")
+                print(f"    Reconnect failed at batch {batch_idx}, retrying...")
                 time.sleep(5)
                 connection_id = udp_connect(sock, resolved_host, port)
                 if connection_id is None:
-                    print(f"  Still failed. Skipping remaining batches.")
+                    print(f"    Still failed. Skipping remaining batches.")
                     break
 
         hashes = [t["btih"] for t in batch]
@@ -149,10 +150,10 @@ def main():
         if scrape_result is None:
             failed_batches += 1
             if failed_batches > 10:
-                print(f"  Too many failures ({failed_batches}), reconnecting...")
+                print(f"    Too many failures ({failed_batches}), reconnecting...")
                 connection_id = udp_connect(sock, resolved_host, port)
                 if connection_id is None:
-                    print("  Cannot reconnect. Stopping.")
+                    print("    Cannot reconnect. Stopping this tracker.")
                     break
                 failed_batches = 0
             continue
@@ -167,15 +168,56 @@ def main():
         if (batch_idx + 1) % PROGRESS_EVERY == 0 or batch_idx == len(batches) - 1:
             pct = (batch_idx + 1) / len(batches) * 100
             print(
-                f"  Batch {batch_idx + 1}/{len(batches)} ({pct:.1f}%) — "
+                f"    Batch {batch_idx + 1}/{len(batches)} ({pct:.1f}%) — "
                 f"{len(results)} scraped, {failed_batches} failed batches"
             )
 
         time.sleep(0.2)
 
     sock.close()
+    print(f"  {tracker_url}: {len(results)} / {len(torrents)} scraped")
+    return results
 
-    print(f"\nScraped {len(results)} / {len(torrents)} torrents")
+
+def merge_tracker_results(all_results):
+    merged = {}
+    for tracker_results in all_results:
+        for btih, stats in tracker_results.items():
+            if btih not in merged:
+                merged[btih] = dict(stats)
+            else:
+                prev = merged[btih]
+                if stats["seeders"] > prev["seeders"]:
+                    prev["seeders"] = stats["seeders"]
+                if stats["leechers"] > prev["leechers"]:
+                    prev["leechers"] = stats["leechers"]
+                if stats["completed"] > prev["completed"]:
+                    prev["completed"] = stats["completed"]
+    return merged
+
+
+def main():
+    repo_dir = Path(__file__).parent
+    torrent_file = repo_dir / (sys.argv[1] if len(sys.argv) > 1 else "torrentlist.json")
+    output_file = repo_dir / "swarm_triage.csv"
+
+    print(f"Loading torrents from {torrent_file}")
+    torrents = load_torrents(torrent_file)
+    print(f"Active torrents with btih: {len(torrents)}")
+    print(f"Querying {len(TRACKERS)} trackers...")
+
+    all_results = []
+    for tracker_url in TRACKERS:
+        tracker_results = scrape_tracker(tracker_url, torrents)
+        if tracker_results:
+            all_results.append(tracker_results)
+
+    if not all_results:
+        print("All trackers failed")
+        sys.exit(1)
+
+    results = merge_tracker_results(all_results)
+    print(f"\nMerged: {len(results)} / {len(torrents)} torrents from {len(all_results)} trackers")
 
     rows = []
     for t in torrents:
