@@ -3,17 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; font-src 'self'">
 <title>ATor — Swarm Trends</title>
 <link rel="stylesheet" href="../css/shared.css">
 <link rel="stylesheet" href="../css/trends.css">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="../js/chart.umd.min.js"></script>
 </head>
 <body>
 <script src="../js/shared.js"></script>
-<script>injectNav('trends');</script>
+<script src="../js/nav-init.js" data-page="trends"></script>
 
 <div class="container">
-  <div class="trends-hero">
+  <div class="trends-hero" style="position:relative">
+    <a href="https://matrixmanatyrservice.github.io/ATor/" target="_blank" rel="noopener" style="position:absolute;left:0;top:0;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text2);font-size:12px;text-decoration:none;line-height:1.4">
+      <span style="color:var(--blue);font-weight:600">Peerwise Observer</span><br>
+      Drill-down views &amp; per-torrent timelines<br>by <span style="color:var(--text)">MatrixManAtYrService</span>
+    </a>
     <h1><span class="icon icon-lg icon-trending-up"></span> Swarm Trends</h1>
     <p>Track how Anna's Archive torrent health changes over time.</p>
   </div>
@@ -72,7 +77,7 @@
       <h2><span class="icon icon-activity"></span> Dead + Critical by Source</h2>
       <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-trends"></canvas></div>
       <div style="text-align:center;margin-top:8px">
-        <button id="source-trends-toggle" class="btn btn-sm" onclick="toggleSourceTrends()">Show all sources</button>
+        <button id="source-trends-toggle" class="btn btn-sm">Show all sources</button>
       </div>
     </div>
     <div class="chart-card" style="margin-bottom:16px">
