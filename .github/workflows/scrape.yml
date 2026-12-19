@@ -33,11 +33,17 @@ jobs:
         run: python3 scrape_swarm.py torrentlist_combined.json
         timeout-minutes: 10
 
-      # 4 - Regenerate the JSON; read CSV from num 3, carry forward prev_seeders from the existing JSON for change tracking, write fresh swarm_triage.json with updated stats and timestamp.
+      # 4 - Fetch previous JSON from data branch so change tracking has the real last scrape
+      - name: Fetch previous data for change tracking
+        run: |
+          git fetch origin data 2>/dev/null || true
+          git show origin/data:swarm_triage.json > swarm_triage.json 2>/dev/null || true
+
+      # 5 - Regenerate the JSON; read CSV from num 4, carry forward prev_seeders from the existing JSON for change tracking, write fresh swarm_triage.json with updated stats and timestamp.
       - name: Generate JSON
         run: python3 generate_json.py swarm_triage.csv
 
-      # 5 - Append stats to history log for the trends page
+      # 6 - Append stats to history log for the trends page
       - name: Append to history log
         run: |
           python3 << 'PYEOF'
@@ -50,7 +56,7 @@ jobs:
           print('Appended stats for', s.get('scrape_time', '?'))
           PYEOF
 
-      # 6 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.
+      # 7 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.
       # Now pushes to seperate branch so they don't clutter main. Credits to the author of issue #4.
       - name: Commit updated data to data branch
         run: |

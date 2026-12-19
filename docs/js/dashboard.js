@@ -205,7 +205,7 @@ function generateBulk() {
     const buckets = { dead: [], critical: [], endangered: [], healthy: [] };
     candidates.forEach(r => { if (buckets[r.danger]) buckets[r.danger].push(r); });
     Object.values(buckets).forEach(b => b.sort((a, b) =>
-      (a.live_seeders + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + (sBonus[b.swarm_state] || 0)) + jitter()
+      (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0)) + jitter()
     ));
     const order = skipDead ? ['critical', 'endangered', 'healthy'] : ['critical', 'endangered', 'dead'];
     const indices = { dead: 0, critical: 0, endangered: 0, healthy: 0 };
@@ -235,7 +235,7 @@ function generateBulk() {
         candidates.sort((a, b) => {
           const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
           if (da !== db) return da - db;
-          return (a.live_seeders + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + (sBonus[b.swarm_state] || 0)) + jitter();
+          return (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0)) + jitter();
         });
         break;
       case 'anna-formula':
