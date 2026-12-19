@@ -220,6 +220,13 @@ async function loadSourceCharts() {
       if (r.danger === 'critical') sources[s].crit_tb += r.data_size_gb;
     });
 
+    Object.keys(sources).forEach(function(s) {
+      var b = sources[s];
+      b.tb = +(b.tb / 1024).toFixed(1);
+      b.dead_tb = +(b.dead_tb / 1024).toFixed(1);
+      b.crit_tb = +(b.crit_tb / 1024).toFixed(1);
+    });
+
     var names = Object.keys(sources).sort(function(a, b) { return sources[b].total - sources[a].total; });
     var shortNames = names.map(function(n) { return n.replace(/^aa_/, '').replace(/_/g, ' '); });
 
@@ -347,7 +354,7 @@ function toggleSourceTrends() {
   sourceTrendsExpanded = !sourceTrendsExpanded;
   var top = sourceTrendsExpanded ? sourceTrendsData.allSources.length : 10;
   buildSourceTrendsChart('chart-source-trends', function(s) { return s.dead + s.critical; }, '', top);
-  buildSourceTrendsChart('chart-source-tb-trends', function(s) { return s.dead_tb + s.crit_tb; }, ' TB', top);
+  buildSourceTrendsChart('chart-source-tb-trends', function(s) { return +((s.dead_tb + s.crit_tb) / 1024).toFixed(1); }, ' TB', top);
   document.getElementById('source-trends-toggle').textContent = sourceTrendsExpanded ? 'Show top 10' : 'Show all sources';
 }
 
@@ -382,7 +389,7 @@ async function loadSourceTrends() {
     document.getElementById('source-trends').style.display = '';
 
     buildSourceTrendsChart('chart-source-trends', function(s) { return s.dead + s.critical; }, '', 10);
-    buildSourceTrendsChart('chart-source-tb-trends', function(s) { return s.dead_tb + s.crit_tb; }, ' TB', 10);
+    buildSourceTrendsChart('chart-source-tb-trends', function(s) { return +((s.dead_tb + s.crit_tb) / 1024).toFixed(1); }, ' TB', 10);
   } catch(e) { /* source trends are supplemental */ }
 }
 
