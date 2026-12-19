@@ -65,6 +65,22 @@
     </div>
   </div>
 
+  <h2 class="section-heading" id="source-trends-heading" style="display:none"><span class="icon icon-lg icon-trending-up"></span> Source Trends Over Time</h2>
+
+  <div id="source-trends" style="display:none">
+    <div class="chart-card" style="margin-bottom:16px">
+      <h2><span class="icon icon-activity"></span> Dead + Critical by Source</h2>
+      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-trends"></canvas></div>
+      <div style="text-align:center;margin-top:8px">
+        <button id="source-trends-toggle" class="btn btn-sm" onclick="toggleSourceTrends()">Show all sources</button>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-bottom:16px">
+      <h2><span class="icon icon-shield"></span> TB at Risk by Source</h2>
+      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-tb-trends"></canvas></div>
+    </div>
+  </div>
+
   <div id="source-extra" class="charts-grid" style="display:none">
     <div class="chart-card">
       <h2><span class="icon icon-gauge"></span> Size Distribution</h2>
@@ -288,8 +304,91 @@ async function loadSourceCharts() {
   } catch(e) { /* source charts are supplemental, fail silently */ }
 }
 
+var sourceTrendsExpanded = false;
+var sourceTrendsData = null;
+
+function buildSourceTrendsChart(canvasId, valueFn, labelSuffix, top) {
+  var canvas = document.getElementById(canvasId);
+  if (canvas._chartInstance) canvas._chartInstance.destroy();
+
+  var d = sourceTrendsData;
+  if (!d) return;
+
+  var sources = d.allSources.slice(0, top);
+  var datasets = sources.map(function(src, i) {
+    return {
+      label: src.replace(/^aa_/, '').replace(/_/g, ' '),
+      data: d.points.map(function(p) { var s = p.by_source[src]; return s ? valueFn(s) : 0; }),
+      borderColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
+      backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length] + '18',
+      fill: false, tension: 0.3, pointRadius: 2, borderWidth: 2
+    };
+  });
+
+  canvas._chartInstance = new Chart(canvas, {
+    type: 'line',
+    data: { labels: d.labels, datasets: datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {position: 'top', labels: {usePointStyle: true, padding: 10, font: {size: 11}}},
+        tooltip: {mode: 'index', intersect: false, callbacks: {label: function(c) { return c.dataset.label + ': ' + c.parsed.y + (labelSuffix || ''); }}}
+      },
+      scales: {
+        x: {grid: {color: '#21262d'}, ticks: {maxRotation: 45, maxTicksLimit: 10}},
+        y: {grid: {color: '#21262d'}, beginAtZero: true, ticks: labelSuffix === ' TB' ? {callback: function(v){return v + ' TB';}} : {}}
+      },
+      interaction: {mode: 'nearest', axis: 'x', intersect: false}
+    }
+  });
+}
+
+function toggleSourceTrends() {
+  sourceTrendsExpanded = !sourceTrendsExpanded;
+  var top = sourceTrendsExpanded ? sourceTrendsData.allSources.length : 10;
+  buildSourceTrendsChart('chart-source-trends', function(s) { return s.dead + s.critical; }, '', top);
+  buildSourceTrendsChart('chart-source-tb-trends', function(s) { return s.dead_tb + s.crit_tb; }, ' TB', top);
+  document.getElementById('source-trends-toggle').textContent = sourceTrendsExpanded ? 'Show top 10' : 'Show all sources';
+}
+
+async function loadSourceTrends() {
+  try {
+    var r = await fetch(HISTORY_URL);
+    if (!r.ok) return;
+    var text = await r.text();
+    var lines = text.trim().split('\n').filter(Boolean).map(function(l) { return JSON.parse(l); });
+
+    var withSources = lines.filter(function(l) { return l.by_source; });
+    if (withSources.length < 2) return;
+
+    var sourceTotals = {};
+    withSources.forEach(function(p) {
+      Object.keys(p.by_source).forEach(function(src) {
+        var s = p.by_source[src];
+        if (!sourceTotals[src]) sourceTotals[src] = 0;
+        sourceTotals[src] += s.dead + s.critical;
+      });
+    });
+
+    var allSources = Object.keys(sourceTotals).sort(function(a, b) { return sourceTotals[b] - sourceTotals[a]; });
+
+    sourceTrendsData = {
+      points: withSources,
+      labels: withSources.map(function(s) { return fmtDate(s.scrape_time); }),
+      allSources: allSources
+    };
+
+    document.getElementById('source-trends-heading').style.display = '';
+    document.getElementById('source-trends').style.display = '';
+
+    buildSourceTrendsChart('chart-source-trends', function(s) { return s.dead + s.critical; }, '', 10);
+    buildSourceTrendsChart('chart-source-tb-trends', function(s) { return s.dead_tb + s.crit_tb; }, ' TB', 10);
+  } catch(e) { /* source trends are supplemental */ }
+}
+
 loadTrends();
 loadSourceCharts();
+loadSourceTrends();
 </script>
 </body>
 </html>

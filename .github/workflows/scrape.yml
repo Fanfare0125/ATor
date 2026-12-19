@@ -3,8 +3,8 @@ name: Scrape swarm health
 # WHEN
 on:
   schedule:
-    # Every 6 hours: midnight, 6am, noon, 6pm UTC
-    - cron: '0 */6 * * *'
+    # Every 2 hours
+    - cron: '0 */2 * * *'
   # Also allow manual trigger from the Actions tab (click "Run workflow")
   workflow_dispatch:
 
@@ -51,9 +51,31 @@ jobs:
           with open('swarm_triage.json') as f:
               d = json.load(f)
           s = d['stats']
+          rows = d.get('rows', [])
+          by_source = {}
+          for r in rows:
+              src = r.get('source', 'unknown')
+              if src not in by_source:
+                  by_source[src] = {'dead': 0, 'critical': 0, 'endangered': 0, 'healthy': 0, 'tb': 0, 'dead_tb': 0, 'crit_tb': 0}
+              b = by_source[src]
+              danger = r.get('danger', 'unknown')
+              if danger in b:
+                  b[danger] += 1
+              sz = r.get('data_size_gb', 0)
+              b['tb'] += sz
+              if danger == 'dead':
+                  b['dead_tb'] += sz
+              elif danger == 'critical':
+                  b['crit_tb'] += sz
+          for src in by_source:
+              b = by_source[src]
+              b['tb'] = round(b['tb'], 1)
+              b['dead_tb'] = round(b['dead_tb'], 1)
+              b['crit_tb'] = round(b['crit_tb'], 1)
+          s['by_source'] = by_source
           with open('history.jsonl', 'a') as f:
               f.write(json.dumps(s) + '\n')
-          print('Appended stats for', s.get('scrape_time', '?'))
+          print('Appended stats for', s.get('scrape_time', '?'), 'with', len(by_source), 'sources')
           PYEOF
 
       # 7 - Commit and push the updated data. if there ARE changes, commit. If nothing changed, skip.

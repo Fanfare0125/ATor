@@ -11,7 +11,7 @@
 [![Issues](https://img.shields.io/github/issues/Project-ELYX/ATor?style=flat-square)](https://github.com/Project-ELYX/ATor/issues)
 [![License](https://img.shields.io/badge/license-Public%20Domain-brightgreen?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Auto-scrape](https://img.shields.io/badge/data-updated%20every%206h-orange?style=flat-square)](#auto-scrape)
+[![Auto-scrape](https://img.shields.io/badge/data-updated%20every%202h-orange?style=flat-square)](#auto-scrape)
 
 **[Live Dashboard](https://Project-ELYX.github.io/ATor/)** · **[How to Help](#how-to-help-seed)** · **[Book Search (coming soon)](#book-search-index)**
 
@@ -32,7 +32,7 @@ ATor tracks what's alive, what's dying, and what's already gone.
 | 🟡 Endangered (3-5 seeders) | 9,196 | — |
 | 🟢 Healthy (>5 seeders) | 2,606 | — |
 
-**86% of the swarm is at 5 seeders or fewer.** Data refreshes every 6 hours.
+**86% of the swarm is at 5 seeders or fewer.** Data refreshes every 2 hours.
 
 ---
 
@@ -107,7 +107,7 @@ Edit `config.ini` with your qBittorrent Web UI credentials first.
 
 ### Auto-Scrape
 
-Swarm data refreshes automatically every 6 hours via GitHub Actions. Fresh data pushes to the `data` branch to keep `main` clean. The dashboard pulls from `data` automatically.
+Swarm data refreshes automatically every 2 hours via GitHub Actions. Fresh data pushes to the `data` branch to keep `main` clean. The dashboard pulls from `data` automatically.
 
 ---
 
@@ -141,7 +141,7 @@ ATor/
 ├── scrape_swarm.py              # UDP tracker scraper (zero deps)
 ├── generate_json.py             # scrape CSV → dashboard JSON
 ├── torrentlist_combined.json    # master torrent list
-├── .github/workflows/           # auto-scrape every 6h
+├── .github/workflows/           # auto-scrape every 2h
 ├── docs/                         # live dashboard (GitHub Pages)
 ├── indexer/                     # book search index builder
 │   ├── build_index.py
