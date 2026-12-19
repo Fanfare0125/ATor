@@ -38,6 +38,7 @@ jobs:
         run: |
           git fetch origin data 2>/dev/null || true
           git show origin/data:swarm_triage.json > swarm_triage.json 2>/dev/null || true
+          git show origin/data:torrent_history.json > torrent_history.json 2>/dev/null || true
 
       # 5 - Regenerate the JSON; read CSV from num 4, carry forward prev_seeders from the existing JSON for change tracking, write fresh swarm_triage.json with updated stats and timestamp.
       - name: Generate JSON
@@ -88,11 +89,13 @@ jobs:
           mv swarm_triage.json swarm_triage.json.new
           mv swarm_triage.csv swarm_triage.csv.new
           mv history.jsonl history.jsonl.new
+          mv torrent_history.json torrent_history.json.new
 
           git fetch origin data 2>/dev/null && git checkout data || git checkout --orphan data
 
           mv swarm_triage.json.new swarm_triage.json
           mv swarm_triage.csv.new swarm_triage.csv
+          mv torrent_history.json.new torrent_history.json
 
           # Append new history to existing (if any)
           if [ -f history.jsonl ]; then
@@ -102,7 +105,7 @@ jobs:
           fi
           rm -f history.jsonl.new
 
-          git add swarm_triage.json swarm_triage.csv history.jsonl
+          git add swarm_triage.json swarm_triage.csv history.jsonl torrent_history.json
           if ! git diff --cached --quiet; then
             git commit -m "auto-scrape: update swarm data $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push origin data

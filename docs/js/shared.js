@@ -42,6 +42,24 @@ function injectNav(activePage) {
     '<span class="nav-brand"><span style="color:var(--red)">&#9760;</span> ATor</span>' +
     '<a href="' + depth + '"' + (activePage === 'dashboard' ? ' class="active"' : '') + '><span class="icon icon-gauge"></span> Dashboard</a>' +
     '<a href="' + depth + 'search/"' + (activePage === 'search' ? ' class="active"' : '') + '><span class="icon icon-book-search"></span> Book Search</a>' +
-    '<a href="' + depth + 'trends/"' + (activePage === 'trends' ? ' class="active"' : '') + '><span class="icon icon-trending-up"></span> Trends</a>';
+    '<a href="' + depth + 'trends/"' + (activePage === 'trends' ? ' class="active"' : '') + '><span class="icon icon-trending-up"></span> Trends</a>' +
+    '<span class="nav-downtime" id="nav-downtime"></span>';
   document.body.prepend(nav);
+  startDowntimeTimer();
+}
+
+function startDowntimeTimer() {
+  var down = new Date('2026-12-16T00:00:00Z');
+  function tick() {
+    var ms = Date.now() - down.getTime();
+    var d = Math.floor(ms / 86400000);
+    var h = Math.floor((ms % 86400000) / 3600000);
+    var m = Math.floor((ms % 3600000) / 60000);
+    var s = Math.floor((ms % 60000) / 1000);
+    var el = document.getElementById('nav-downtime');
+    if (el) el.innerHTML = '<span class="downtime-label">Anna\'s been dark for</span> ' +
+      '<span class="downtime-num">' + d + 'd ' + h + 'h ' + m + 'm ' + s + 's</span>';
+  }
+  tick();
+  setInterval(tick, 1000);
 }

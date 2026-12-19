@@ -17,18 +17,18 @@
   padding: 12px 8px; text-align: center;
 }
 .snap-card.dead { border-color: var(--critred); }
-.snap-card.critical { border-color: var(--critorange); }
-.snap-card.endangered { border-color: var(--crityellow); }
+.snap-card.critical { border-color: var(--critblue); }
+.snap-card.endangered { border-color: var(--critorange); }
 .snap-card.healthy { border-color: var(--critgreen); }
 .snap-card.total { border-color: var(--critwhite); }
-.snap-card.at-risk { border-color: var(--blue); }
+.snap-card.at-risk { border-color: var(--satpurple); }
 .snap-num { font-size: 24px; font-weight: 700; line-height: 1.2; }
 .snap-card.dead .snap-num { color: var(--red); }
-.snap-card.critical .snap-num { color: var(--orange); }
-.snap-card.endangered .snap-num { color: var(--yellow); }
+.snap-card.critical .snap-num { color: var(--blue); }
+.snap-card.endangered .snap-num { color: var(--orange); }
 .snap-card.healthy .snap-num { color: var(--green); }
 .snap-card.total .snap-num { color: var(--text); }
-.snap-card.at-risk .snap-num { color: var(--blue); }
+.snap-card.at-risk .snap-num { color: var(--purple); }
 .snap-lbl { color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
 
 /* Chart grid */

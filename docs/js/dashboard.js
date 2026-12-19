@@ -84,6 +84,10 @@ function render() {
         var sOrder = { 'supply-limited': 0, fragment: 1, stable: 2, gone: 3 };
         va = sOrder[a.swarm_state] ?? 3; vb = sOrder[b.swarm_state] ?? 3;
         break;
+      case 'trend':
+        var tOrder = { hemorrhaging: 0, bleeding: 1, 'new': 2, stable: 3, recovering: 4, rallying: 5 };
+        va = tOrder[a.trend] ?? 3; vb = tOrder[b.trend] ?? 3;
+        break;
       case 'delta':
         va = a.live_seeders >= 0 ? a.live_seeders - a.old_seeders : null;
         vb = b.live_seeders >= 0 ? b.live_seeders - b.old_seeders : null;
@@ -125,10 +129,13 @@ function renderPage() {
     const blHtml = bl === null ? '' : bl < 0 ? '<span class="delta-neg">' + bl + '</span>' : bl > 0 ? '<span class="delta-pos">+' + bl + '</span>' : '<span class="delta-zero">\u00B10</span>';
     var swarmBadge = { fragment: 'badge-fragment', 'supply-limited': 'badge-supply', stable: 'badge-stable', gone: 'badge-gone' }[r.swarm_state] || '';
     var swarmLabel = { fragment: 'fragments', 'supply-limited': 'need seeds', stable: 'stable', gone: 'gone' }[r.swarm_state] || '\u2014';
+    var trendBadge = { hemorrhaging: 'badge-hemorrhaging', bleeding: 'badge-bleeding', stable: 'badge-trend-stable', recovering: 'badge-recovering', rallying: 'badge-rallying', 'new': 'badge-trend-new' }[r.trend] || '';
+    var trendLabel = r.trend || '\u2014';
     h += '<tr class="danger-' + r.danger + '">' +
       '<td><span class="badge badge-' + r.danger + '">' + r.danger + '</span></td>' +
       '<td>' + (r.live_seeders >= 0 ? r.live_seeders : '\u2014') + '</td>' +
       '<td>' + chgHtml + '</td>' +
+      '<td><span class="badge ' + trendBadge + '">' + trendLabel + '</span></td>' +
       '<td>' + (r.live_leechers >= 0 ? r.live_leechers : '\u2014') + '</td>' +
       '<td><span class="badge ' + swarmBadge + '">' + swarmLabel + '</span></td>' +
       '<td>' + r.old_seeders + ' ' + blHtml + '</td>' +
@@ -176,7 +183,7 @@ function exportMagnets() {
 }
 
 function exportCSV() {
-  const cols = ['btih', 'danger', 'live_seeders', 'prev_seeders', 'live_leechers', 'old_seeders', 'data_size_gb', 'anna_score', 'source', 'name', 'magnet'];
+  const cols = ['btih', 'danger', 'live_seeders', 'prev_seeders', 'trend', 'live_leechers', 'old_seeders', 'data_size_gb', 'anna_score', 'source', 'name', 'magnet'];
   let c = cols.join(',') + '\n';
   filtered.forEach(r => {
     c += cols.map(k => { let v = r[k]; return typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',') + '\n';
@@ -199,13 +206,14 @@ function generateBulk() {
 
   const dOrder = { dead: 0, critical: 1, endangered: 2, healthy: 3, unknown: 4 };
   var sBonus = { 'supply-limited': -2, stable: 0, fragment: 5, gone: 10 };
+  var tBonus = { hemorrhaging: -3, bleeding: -1, 'new': 0, stable: 0, recovering: 1, rallying: 3 };
   var jitter = function () { return (Math.random() - 0.5) * 3; };
 
   if (strategy === 'mixed-rescue') {
     const buckets = { dead: [], critical: [], endangered: [], healthy: [] };
     candidates.forEach(r => { if (buckets[r.danger]) buckets[r.danger].push(r); });
     Object.values(buckets).forEach(b => b.sort((a, b) =>
-      (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0)) + jitter()
+      (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0) + (tBonus[a.trend] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0) + (tBonus[b.trend] || 0)) + jitter()
     ));
     const order = skipDead ? ['critical', 'endangered', 'healthy'] : ['critical', 'endangered', 'dead'];
     const indices = { dead: 0, critical: 0, endangered: 0, healthy: 0 };
@@ -235,7 +243,7 @@ function generateBulk() {
         candidates.sort((a, b) => {
           const da = dOrder[a.danger] ?? 4, db = dOrder[b.danger] ?? 4;
           if (da !== db) return da - db;
-          return (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0)) + jitter();
+          return (a.live_seeders + 0.3 * (a.live_leechers || 0) + (sBonus[a.swarm_state] || 0) + (tBonus[a.trend] || 0)) - (b.live_seeders + 0.3 * (b.live_leechers || 0) + (sBonus[b.swarm_state] || 0) + (tBonus[b.trend] || 0)) + jitter();
         });
         break;
       case 'anna-formula':

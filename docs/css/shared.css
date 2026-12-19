@@ -1,8 +1,9 @@
 :root {
   --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
-  --text: #e6edf3; --text2: #8b949e; --red: #f85149; --orange: #d29922;
-  --yellow: #e3b341; --green: #3fb950; --blue: #58a6ff; --purple: #bc8cff;
-  --critwhite: #ffffff; --critred: #d30000; --critorange: #ec5200; --crityellow: #dfd400; --critgreen: #00c524;
+  --text: #e6edf3; --text2: #8b949e; 
+  --red: #f85149; --orange: #d29922; --yellow: #e3b341; --green: #3fb950; --blue: #58a6ff; --purple: #bc8cff;
+  --critwhite: #ffffff; --critred: #d30000; --critblue: #0a68ff; --critorange: #ec5200; --critgreen: #00c524;
+  --satred: #ff0000; --satorange: #ff8c00; --satyellow: #e6de00; --satgreen: #15d700; --satblue: #0066ff; --satpurple: #7900f2;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; }
@@ -27,6 +28,12 @@ a:hover { text-decoration: underline; }
   margin-right: 8px; border-right: 1px solid var(--border); border-bottom: none;
 }
 .site-nav .nav-brand span { color: var(--red); }
+.site-nav .nav-downtime {
+  margin-left: auto; padding: 10px 0; font-size: 12px; color: var(--text2);
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.nav-downtime .downtime-label { opacity: 0.7; }
+.nav-downtime .downtime-num { color: var(--red); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Stat cards */
 .stats-grid { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
@@ -35,18 +42,18 @@ a:hover { text-decoration: underline; }
 .stat-card .lbl { color: var(--text2); font-size: 12px; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.3px; }
 .stat-card.dead { border-color: var(--critred); }
 .stat-card.dead .num { color: var(--red); }
-.stat-card.critical { border-color: var(--critorange); }
-.stat-card.critical .num { color: var(--orange); }
-.stat-card.endangered { border-color: var(--crityellow); }
-.stat-card.endangered .num { color: var(--yellow); }
+.stat-card.critical { border-color: var(--critblue); }
+.stat-card.critical .num { color: var(--blue); }
+.stat-card.endangered { border-color: var(--critorange); }
+.stat-card.endangered .num { color: var(--orange); }
 .stat-card.healthy { border-color: var(--critgreen); }
 .stat-card.healthy .num { color: var(--green); }
 
 /* Badges */
 .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
 .badge-dead { background: #f8514922; color: var(--red); }
-.badge-critical { background: #d2992222; color: var(--orange); }
-.badge-endangered { background: #e3b34122; color: var(--yellow); }
+.badge-critical { background: #58a6ff22; color: var(--blue); }
+.badge-endangered { background: #d2992222; color: var(--orange); }
 .badge-healthy { background: #3fb95022; color: var(--green); }
 .badge-unknown { background: var(--bg3); color: var(--text2); }
 

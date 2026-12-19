@@ -91,6 +91,59 @@ def main():
         prev = prev_by_btih.get(r["btih"])
         r["prev_seeders"] = prev if prev is not None else r["live_seeders"]
 
+    # --- 3-day rolling torrent history and trend computation ---
+    history_path = input_path.parent / "torrent_history.json"
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    cutoff = time.time() - 3 * 86400
+
+    history = {"snapshots": []}
+    if history_path.exists():
+        try:
+            with open(history_path) as f:
+                history = json.load(f)
+        except Exception:
+            history = {"snapshots": []}
+
+    # Trim snapshots older than 3 days
+    from datetime import datetime, timezone
+    history["snapshots"] = [
+        s for s in history["snapshots"]
+        if datetime.fromisoformat(s["time"].replace("Z", "+00:00")).timestamp() > cutoff
+    ]
+
+    # Append current scrape
+    current_snap = {r["btih"]: r["live_seeders"] for r in rows if r["live_seeders"] >= 0}
+    history["snapshots"].append({"time": now_iso, "data": current_snap})
+
+    # Compute trend per torrent from oldest vs newest snapshot
+    if len(history["snapshots"]) >= 2:
+        oldest = history["snapshots"][0]["data"]
+        newest = history["snapshots"][-1]["data"]
+        for r in rows:
+            old_val = oldest.get(r["btih"])
+            new_val = newest.get(r["btih"])
+            if old_val is not None and new_val is not None and new_val >= 0:
+                delta = new_val - old_val
+                if delta <= -3:
+                    r["trend"] = "hemorrhaging"
+                elif delta <= -1:
+                    r["trend"] = "bleeding"
+                elif delta == 0:
+                    r["trend"] = "stable"
+                elif delta <= 2:
+                    r["trend"] = "recovering"
+                else:
+                    r["trend"] = "rallying"
+            else:
+                r["trend"] = "new"
+    else:
+        for r in rows:
+            r["trend"] = "new"
+
+    with open(history_path, "w") as f:
+        json.dump(history, f)
+    print(f"Torrent history: {len(history['snapshots'])} snapshots, {len(current_snap)} torrents tracked")
+
     avg_size = sum(r["data_size_gb"] for r in rows) / max(len(rows), 1)
     random.seed(42)
     for r in rows:

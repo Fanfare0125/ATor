@@ -74,6 +74,14 @@ tr.danger-healthy { border-left: 3px solid var(--green); }
 .badge-stable { background: #3fb95022; color: var(--green); }
 .badge-gone { background: var(--bg3); color: var(--text2); }
 
+/* Trend badges */
+.badge-hemorrhaging { background: #f8514933; color: #ff7b72; }
+.badge-bleeding { background: #d2992233; color: var(--orange); }
+.badge-trend-stable { background: var(--bg3); color: var(--text2); }
+.badge-recovering { background: #3fb95022; color: var(--green); }
+.badge-rallying { background: #3fb95033; color: #7ee787; }
+.badge-trend-new { background: var(--bg3); color: var(--text2); font-style: italic; }
+
 /* Magnet button */
 .mag { background: none; border: 1px solid var(--border); color: var(--blue); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .mag:hover { background: var(--bg3); }
