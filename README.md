@@ -90,21 +90,6 @@ sqlite3 anna_index.db "SELECT * FROM records_fts WHERE records_fts MATCH 'neuros
 
 </details>
 
-<details>
-<summary><strong>SwarmWatch</strong> — system tray seeder health monitor</summary>
-
-A lightweight system tray app that monitors your qBittorrent instance and alerts you when you're the last seeder on a torrent. Keeps you from accidentally killing something nobody else has.
-
-```bash
-cd swarmwatch
-pip install -r requirements.txt
-python swarmwatch.py
-```
-
-Edit `config.ini` with your qBittorrent Web UI credentials first.
-
-</details>
-
 ### Auto-Scrape
 
 Swarm data refreshes automatically every 2 hours via GitHub Actions. Fresh data pushes to the `data` branch to keep `main` clean. The dashboard pulls from `data` automatically.
