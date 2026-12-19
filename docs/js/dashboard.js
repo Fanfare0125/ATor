@@ -57,7 +57,9 @@ function render() {
   const search = document.getElementById('f-search').value.toLowerCase();
 
   filtered = allRows.filter(r => {
-    if (danger && r.danger !== danger) return false;
+    if (danger === 'obsolete') { if (!r.obsolete) return false; }
+    else if (danger) { if (r.danger !== danger || r.obsolete) return false; }
+    else { if (r.obsolete) return false; }
     if (source && r.source !== source) return false;
     if (type === 'content' && r.is_metadata) return false;
     if (type === 'metadata' && !r.is_metadata) return false;
@@ -103,8 +105,12 @@ function render() {
     return sortDir === 'asc' ? va - vb : vb - va;
   });
 
+  var activeCount = allRows.filter(function(r) { return !r.obsolete; }).length;
   document.getElementById('count-line').textContent =
-    'Showing ' + filtered.length.toLocaleString() + ' of ' + allRows.length.toLocaleString() + ' torrents';
+    'Showing ' + filtered.length.toLocaleString() + ' of ' + activeCount.toLocaleString() + ' torrents';
+
+  var obsBanner = document.getElementById('obsolete-banner');
+  if (obsBanner) obsBanner.style.display = danger === 'obsolete' ? '' : 'none';
 
   document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc', 'sort-desc'));
   document.querySelectorAll('th').forEach(th => {
@@ -143,7 +149,7 @@ function renderPage() {
       '<td>' + (r.anna_score >= 0 ? r.anna_score.toFixed(1) : '\u2014') + '</td>' +
       '<td>' + esc(String(r.source ?? '')) + '</td>' +
       '<td class="name-col" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
-      '<td><button class="mag" onclick="cpMag(this,' + i + ')">copy</button></td>' +
+      '<td><button class="mag" data-i="' + i + '">copy</button></td>' +
       '</tr>';
   }
   tbody.insertAdjacentHTML('beforeend', h);
@@ -201,7 +207,7 @@ function generateBulk() {
   const skipDead = document.getElementById('bulk-skip-dead').checked;
 
   if (bulkSelected.length) { render(); }
-  let candidates = filtered.filter(r => r.magnet && r.data_size_gb > 0);
+  let candidates = filtered.filter(r => r.magnet && r.data_size_gb > 0 && !r.obsolete);
   if (skipDead) candidates = candidates.filter(r => r.danger !== 'dead');
 
   const dOrder = { dead: 0, critical: 1, endangered: 2, healthy: 3, unknown: 4 };
@@ -331,6 +337,37 @@ function copyBulkMagnets() {
 
 document.querySelector('.table-wrap').addEventListener('scroll', function () {
   if (this.scrollTop + this.clientHeight >= this.scrollHeight - 300 && shown < filtered.length) renderPage();
+});
+
+document.getElementById('bulk-gen-btn').addEventListener('click', generateBulk);
+document.getElementById('bulk-clear-btn').addEventListener('click', clearBulk);
+document.getElementById('bulk-download-btn').addEventListener('click', downloadBulkMagnets);
+document.getElementById('bulk-copy-btn').addEventListener('click', copyBulkMagnets);
+document.getElementById('export-magnets-btn').addEventListener('click', exportMagnets);
+document.getElementById('export-csv-btn').addEventListener('click', exportCSV);
+
+['f-search', 'f-min', 'f-max', 'f-anna-min', 'f-anna-max'].forEach(function(id) {
+  document.getElementById(id).addEventListener('input', render);
+});
+['f-danger', 'f-source', 'f-type', 'f-sort'].forEach(function(id) {
+  document.getElementById(id).addEventListener('change', render);
+});
+
+document.querySelectorAll('th[data-sort]').forEach(function(th) {
+  th.addEventListener('click', function() { setSort(this.getAttribute('data-sort')); });
+});
+
+document.getElementById('tbody').addEventListener('click', function(e) {
+  var btn = e.target.closest('button.mag[data-i]');
+  if (!btn) return;
+  var idx = parseInt(btn.getAttribute('data-i'), 10);
+  var r = filtered[idx];
+  if (r && r.magnet) {
+    navigator.clipboard.writeText(r.magnet).then(function() {
+      btn.textContent = '\u2713'; btn.classList.add('ok');
+      setTimeout(function() { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
+    });
+  }
 });
 
 init();

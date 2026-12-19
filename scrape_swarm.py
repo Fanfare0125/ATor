@@ -96,8 +96,7 @@ def udp_scrape(sock, host, port, connection_id, info_hashes):
 def load_torrents(path):
     with open(path) as f:
         data = json.load(f)
-    active = [d for d in data if not d.get("obsolete", False) and d.get("btih")]
-    return active
+    return [d for d in data if d.get("btih")]
 
 
 def scrape_tracker(tracker_url, torrents):
@@ -237,6 +236,7 @@ def main():
             "live_completed": live["completed"] if live else "FAILED",
             "magnet_link": t.get("magnet_link", ""),
             "aa_was_seeding": t.get("aa_currently_seeding", False),
+            "obsolete": t.get("obsolete", False),
         }
 
         if live:
@@ -255,7 +255,8 @@ def main():
 
     print(f"Output: {output_file}")
 
-    scraped = [r for r in rows if isinstance(r["live_seeders"], int)]
+    scraped = [r for r in rows if isinstance(r["live_seeders"], int) and not r.get("obsolete")]
+    obsolete_scraped = [r for r in rows if isinstance(r["live_seeders"], int) and r.get("obsolete")]
     if scraped:
         dead = sum(1 for r in scraped if r["live_seeders"] == 0)
         critical = sum(1 for r in scraped if 0 < r["live_seeders"] <= 2)

@@ -90,6 +90,7 @@ def main():
                         "anna_score": -1,
                         "magnet": enrich_magnet(r["magnet_link"]),
                         "aa_seeding": r["aa_was_seeding"] == "True",
+                        "obsolete": r.get("obsolete", "False") == "True",
                     }
                 )
 
@@ -173,10 +174,14 @@ def main():
                 3,
             )
 
-    scraped = [r for r in rows if r["live_seeders"] >= 0]
+    active_rows = [r for r in rows if not r.get("obsolete")]
+    scraped = [r for r in active_rows if r["live_seeders"] >= 0]
+    obs_scraped = [r for r in rows if r.get("obsolete") and r["live_seeders"] >= 0]
     stats = {
-        "total": len(rows),
+        "total": len(active_rows),
         "scraped": len(scraped),
+        "obsolete_total": sum(1 for r in rows if r.get("obsolete")),
+        "obsolete_with_seeders": sum(1 for r in obs_scraped if r["live_seeders"] > 0),
         "dead": sum(1 for r in scraped if r["danger"] == "dead"),
         "critical": sum(1 for r in scraped if r["danger"] == "critical"),
         "endangered": sum(1 for r in scraped if r["danger"] == "endangered"),

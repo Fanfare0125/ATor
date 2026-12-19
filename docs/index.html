@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; font-src 'self'">
 <title>ATor — Torrent Swarm Triage</title>
 <link rel="stylesheet" href="css/shared.css">
 <link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body>
 <script src="js/shared.js"></script>
-<script>injectNav('dashboard');</script>
+<script src="js/nav-init.js" data-page="dashboard"></script>
 
 <div class="container">
   <div class="header-row">
@@ -72,8 +73,8 @@
             <option value="biggest-impact">Biggest rescue first</option>
           </select>
           <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead</label>
-          <button class="btn btn-primary" id="bulk-gen-btn" onclick="generateBulk()">Generate</button>
-          <button class="btn btn-sm" id="bulk-clear-btn" onclick="clearBulk()" style="display:none">&#10005; Clear</button>
+          <button class="btn btn-primary" id="bulk-gen-btn">Generate</button>
+          <button class="btn btn-sm" id="bulk-clear-btn" style="display:none">&#10005; Clear</button>
         </div>
       </div>
     </div>
@@ -86,33 +87,34 @@
           <div class="stat-card critical"><div class="num" id="bulk-crit">&mdash;</div><div class="lbl">Critical</div></div>
         </div>
         <div class="bulk-actions">
-          <button class="btn btn-primary btn-sm" onclick="downloadBulkMagnets()"><span class="icon icon-sm icon-download"></span> Download</button>
-          <button class="btn btn-sm" onclick="copyBulkMagnets()"><span class="icon icon-sm icon-heart-plus"></span> Copy All</button>
+          <button class="btn btn-primary btn-sm" id="bulk-download-btn"><span class="icon icon-sm icon-download"></span> Download</button>
+          <button class="btn btn-sm" id="bulk-copy-btn"><span class="icon icon-sm icon-heart-plus"></span> Copy All</button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <input type="text" class="search-box" id="f-search" placeholder="Search by name&hellip;" oninput="render()">
-    <select id="f-danger" onchange="render()">
+    <input type="text" class="search-box" id="f-search" placeholder="Search by name&hellip;">
+    <select id="f-danger">
       <option value="">All Danger Levels</option>
       <option value="dead">Dead (0)</option>
       <option value="critical">Critical (1&ndash;2)</option>
       <option value="endangered">Endangered (3&ndash;5)</option>
       <option value="healthy">Healthy (&gt;5)</option>
+      <option value="obsolete">Obsolete (superseded) &#9432;</option>
     </select>
-    <select id="f-source" onchange="render()"><option value="">All Sources</option></select>
-    <select id="f-type" onchange="render()">
+    <select id="f-source"><option value="">All Sources</option></select>
+    <select id="f-type">
       <option value="">All Types</option>
       <option value="content">Content Only</option>
       <option value="metadata">Metadata Only</option>
     </select>
-    <input type="number" id="f-min" placeholder="Min GB" style="width:85px" oninput="render()">
-    <input type="number" id="f-max" placeholder="Max GB" style="width:85px" oninput="render()">
-    <input type="number" id="f-anna-min" placeholder="Min Score" step="any" style="width:95px" oninput="render()">
-    <input type="number" id="f-anna-max" placeholder="Max Score" step="any" style="width:95px" oninput="render()">
-    <select id="f-sort" onchange="render()">
+    <input type="number" id="f-min" placeholder="Min GB" style="width:85px">
+    <input type="number" id="f-max" placeholder="Max GB" style="width:85px">
+    <input type="number" id="f-anna-min" placeholder="Min Score" step="any" style="width:95px">
+    <input type="number" id="f-anna-max" placeholder="Max Score" step="any" style="width:95px">
+    <select id="f-sort">
       <option value="seeders_asc">Seeders &uarr; (most urgent)</option>
       <option value="seeders_desc">Seeders &darr;</option>
       <option value="anna_asc">Anna's Formula &uarr;</option>
@@ -121,11 +123,16 @@
       <option value="size_asc">Size &uarr; (smallest first)</option>
       <option value="change_asc">Change &uarr; (biggest drop)</option>
     </select>
-    <button class="btn" onclick="exportMagnets()"><span class="icon icon-sm icon-download"></span> Export Magnets</button>
-    <button class="btn" onclick="exportCSV()"><span class="icon icon-sm icon-download"></span> Export CSV</button>
+    <button class="btn" id="export-magnets-btn"><span class="icon icon-sm icon-download"></span> Export Magnets</button>
+    <button class="btn" id="export-csv-btn"><span class="icon icon-sm icon-download"></span> Export CSV</button>
   </div>
 
   <div class="count-line" id="count-line"></div>
+
+  <div id="obsolete-banner" style="display:none;padding:10px 16px;margin:8px 0;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--text2);font-size:13px">
+    <span class="icon icon-info" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--text2)"></span>
+    These torrents have been superseded by newer versions. They are <strong style="color:var(--text)">not included</strong> in the seed suggestion algorithm and are shown for information only. Seed the active collection first.
+  </div>
 
   <div class="loading" id="loading">
     <div class="spinner"></div>
@@ -135,17 +142,17 @@
   <div class="table-wrap" id="table-wrap" style="display:none">
     <table>
       <thead><tr>
-        <th data-col="danger" onclick="setSort('danger')">Status <span class="icon icon-info th-info" title="Danger level based on live seeder count: dead (0), critical (1-2), endangered (3-5), healthy (>5)"></span></th>
-        <th data-col="live_seeders" onclick="setSort('live_seeders')">Seeders <span class="icon icon-info th-info" title="Current number of people seeding the complete torrent"></span></th>
-        <th data-col="change" onclick="setSort('change')">Change <span class="icon icon-info th-info" title="Seeder count change since last scrape"></span></th>
-        <th data-col="trend" onclick="setSort('trend')">Trend <span class="icon icon-info th-info" title="3-day seeder trend: hemorrhaging (losing 3+), bleeding (losing 1-2), stable, recovering (gaining 1-2), rallying (gaining 3+)"></span></th>
-        <th data-col="live_leechers" onclick="setSort('live_leechers')">Leechers <span class="icon icon-info th-info" title="People currently downloading or sharing partial data"></span></th>
-        <th data-col="swarm_state" onclick="setSort('swarm_state')">Swarm <span class="icon icon-info th-info" title="need seeds = overwhelmed by demand, fragments = dead but partial data being shared, stable = supply meets demand, gone = no peers at all"></span></th>
-        <th data-col="old_seeders" onclick="setSort('old_seeders')">Baseline <span class="icon icon-info th-info" title="Seeder count from Anna's Archive catalog (the original baseline before live scraping)"></span></th>
-        <th data-col="data_size_gb" onclick="setSort('data_size_gb')">Size GB <span class="icon icon-info th-info" title="Total size of the torrent data in gigabytes"></span></th>
-        <th data-col="anna_score" onclick="setSort('anna_score')">Anna Score <span class="icon icon-info th-info" title="Anna's seeding priority formula: lower = more urgent"></span></th>
-        <th data-col="source" onclick="setSort('source')">Source <span class="icon icon-info th-info" title="Which Anna's Archive collection this torrent belongs to"></span></th>
-        <th data-col="name" onclick="setSort('name')">Name <span class="icon icon-info th-info" title="Torrent file name from the catalog"></span></th>
+        <th data-col="danger" data-sort="danger">Status <span class="icon icon-info th-info" title="Danger level based on live seeder count: dead (0), critical (1-2), endangered (3-5), healthy (>5)"></span></th>
+        <th data-col="live_seeders" data-sort="live_seeders">Seeders <span class="icon icon-info th-info" title="Current number of people seeding the complete torrent"></span></th>
+        <th data-col="change" data-sort="change">Change <span class="icon icon-info th-info" title="Seeder count change since last scrape"></span></th>
+        <th data-col="trend" data-sort="trend">Trend <span class="icon icon-info th-info" title="3-day seeder trend: hemorrhaging (losing 3+), bleeding (losing 1-2), stable, recovering (gaining 1-2), rallying (gaining 3+)"></span></th>
+        <th data-col="live_leechers" data-sort="live_leechers">Leechers <span class="icon icon-info th-info" title="People currently downloading or sharing partial data"></span></th>
+        <th data-col="swarm_state" data-sort="swarm_state">Swarm <span class="icon icon-info th-info" title="need seeds = overwhelmed by demand, fragments = dead but partial data being shared, stable = supply meets demand, gone = no peers at all"></span></th>
+        <th data-col="old_seeders" data-sort="old_seeders">Baseline <span class="icon icon-info th-info" title="Seeder count from Anna's Archive catalog (the original baseline before live scraping)"></span></th>
+        <th data-col="data_size_gb" data-sort="data_size_gb">Size GB <span class="icon icon-info th-info" title="Total size of the torrent data in gigabytes"></span></th>
+        <th data-col="anna_score" data-sort="anna_score">Anna Score <span class="icon icon-info th-info" title="Anna's seeding priority formula: lower = more urgent"></span></th>
+        <th data-col="source" data-sort="source">Source <span class="icon icon-info th-info" title="Which Anna's Archive collection this torrent belongs to"></span></th>
+        <th data-col="name" data-sort="name">Name <span class="icon icon-info th-info" title="Torrent file name from the catalog"></span></th>
         <th>Magnet <span class="icon icon-info th-info" title="Copy the magnet link to paste into your torrent client"></span></th>
       </tr></thead>
       <tbody id="tbody"></tbody>
