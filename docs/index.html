@@ -9,91 +9,89 @@
 <link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body>
-<script src="js/shared.js"></script>
-<script src="js/nav-init.js" data-page="dashboard"></script>
+<script src="js/shared/shared.js"></script>
+<script src="js/shared/nav-bar.js" data-page="dashboard"></script>
 
 <div class="container">
-  <div class="header-row">
-    <div class="header">
-      <h1><span>&#9760;</span> Torrent Swarm Triage</h1>
-      <div class="subtitle">Live health dashboard for Anna's Archive torrent swarm.</div>
-      <div class="scrape-time">Last Scrape: <span id="h-time">loading&hellip;</span> ago &middot; <span id="h-total">&mdash;</span> torrents</div>
+  <h1 class="sr-only">ATor torrent swarm triage</h1>
+  <!-- swarm triage cards -->
+  <section class="swarm" aria-label="Swarm health">
+    <div class="levels" id="levels" role="group" aria-label="Show one danger level">
+      <button class="level total" type="button" data-level="" aria-pressed="true"><span class="level-head"><span class="level-name">Total</span><span class="level-desc">whole swarm</span></span><span class="level-figs"><span><b id="s-total">&mdash;</b>torrents</span><span><b id="s-total-tb">&mdash;</b>terabytes</span></span><span class="level-gauge split"><i class="dead"></i><i class="critical"></i><i class="endangered"></i><i class="healthy"></i></span></button>
+      <button type="button" class="level dead" data-level="dead" aria-pressed="false">
+        <span class="level-head"><span class="level-name">Dead</span><span class="level-desc">no seeders</span></span>
+        <span class="level-figs"><span><b id="s-dead">&mdash;</b>torrents</span><span><b id="s-dead-tb">&mdash;</b>terabytes</span></span>
+        <span class="level-gauge"><i></i></span><span class="level-pct" id="p-dead"></span>
+      </button>
+      <button type="button" class="level critical" data-level="critical" aria-pressed="false">
+        <span class="level-head"><span class="level-name">Critical</span><span class="level-desc">1&ndash;2 seeders</span></span>
+        <span class="level-figs"><span><b id="s-critical">&mdash;</b>torrents</span><span><b id="s-crit-tb">&mdash;</b>terabytes</span></span>
+        <span class="level-gauge"><i></i></span><span class="level-pct" id="p-critical"></span>
+      </button>
+      <button type="button" class="level endangered" data-level="endangered" aria-pressed="false">
+        <span class="level-head"><span class="level-name">Endangered</span><span class="level-desc">3&ndash;5 seeders</span></span>
+        <span class="level-figs"><span><b id="s-endangered">&mdash;</b>torrents</span><span><b id="s-endang-tb">&mdash;</b>terabytes</span></span>
+        <span class="level-gauge"><i></i></span><span class="level-pct" id="p-endangered"></span>
+      </button>
+      <button type="button" class="level healthy" data-level="healthy" aria-pressed="false">
+        <span class="level-head"><span class="level-name">Healthy</span><span class="level-desc">6+ seeders</span></span>
+        <span class="level-figs"><span><b id="s-healthy">&mdash;</b>torrents</span><span><b id="s-healthy-tb">&mdash;</b>terabytes</span></span>
+        <span class="level-gauge"><i></i></span><span class="level-pct" id="p-healthy"></span>
+      </button>
     </div>
-    <div class="stats-wrap">
-      <div class="stats-section stats-torrents">
-        <div class="stats-label">Torrents</div>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="num" id="s-total">&mdash;</div><div class="lbl">Total</div></div>
-          <div class="stat-card dead"><div class="num" id="s-dead">&mdash;</div><div class="lbl">Dead</div></div>
-          <div class="stat-card critical"><div class="num" id="s-critical">&mdash;</div><div class="lbl">Critical</div></div>
-          <div class="stat-card endangered"><div class="num" id="s-endangered">&mdash;</div><div class="lbl">Endangered</div></div>
-          <div class="stat-card healthy"><div class="num" id="s-healthy">&mdash;</div><div class="lbl">Healthy</div></div>
-        </div>
+  </section>
+
+  <!-- rescue section -->
+  <aside class="rescue">
+    <form class="section slim bulk-gen" id="bulk-gen">
+      <header class="section-head"><span class="icon icon-lg icon-heart"></span><div><h2><label for="bulk-space">Got space to give?</label></h2></div></header>
+      <p class="bulk-desc">We'll pick what needs you most and fits.</p>
+      <div class="bulk-presets" id="bulk-presets">
+        <button type="button" data-n="100" data-u="gb">100 GB</button><button type="button" data-n="500" data-u="gb">500 GB</button><button type="button" data-n="1" data-u="tb">1 TB</button><button type="button" data-n="4" data-u="tb">4 TB</button>
       </div>
-      <div class="stats-section stats-terabytes">
-        <div class="stats-label">Terabytes</div>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="num" id="s-total-tb">&mdash;</div><div class="lbl">Total</div></div>
-          <div class="stat-card dead"><div class="num" id="s-dead-tb">&mdash;</div><div class="lbl">Dead</div></div>
-          <div class="stat-card critical"><div class="num" id="s-crit-tb">&mdash;</div><div class="lbl">Critical</div></div>
-          <div class="stat-card endangered"><div class="num" id="s-endang-tb">&mdash;</div><div class="lbl">Endangered</div></div>
-          <div class="stat-card healthy"><div class="num" id="s-healthy-tb">&mdash;</div><div class="lbl">Healthy</div></div>
-        </div>
+      <div class="bulk-space-row">
+        <input type="number" id="bulk-space" placeholder="Or type your own" min="0" step="any">
+        <select id="bulk-unit" aria-label="Unit"><option value="gb">GB</option><option value="tb">TB</option></select>
+      </div>
+      <select id="bulk-strategy" aria-label="How to pick">
+        <option value="mixed-rescue">Mixed rescue (recommended)</option>
+        <option value="danger-first">Most endangered first</option>
+        <option value="anna-formula">Anna's seeding formula</option>
+        <option value="smallest-first">Smallest first (seed more files)</option>
+        <option value="biggest-impact">Biggest rescue first</option>
+      </select>
+      <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead torrents</label>
+      <button type="submit" class="btn btn-go" id="bulk-gen-btn">Pick torrents for me</button>
+      <p class="bulk-msg" id="bulk-msg" role="status"></p>
+    </form>
+    <div class="bulk-result" id="bulk-result" style="display:none">
+      <p><strong><span id="bulk-count"></span> torrents, <span id="bulk-size"></span></strong><br><span id="bulk-dead"></span> dead, <span id="bulk-crit"></span> critical</p>
+      <div class="bulk-actions">
+        <button type="button" class="btn btn-go" id="bulk-copy-btn">Copy all magnets</button>
+        <button type="button" class="btn" id="bulk-download-btn"><span class="icon icon-sm icon-download"></span> Download</button>
+        <button type="button" class="btn" id="bulk-clear-btn" style="display:none">&#10005; Clear</button>
       </div>
     </div>
-    <div class="help-box">
-      <h3>How to help save the archive</h3>
+    <!-- help card section -->
+    <div class="section slim help-box">
+      <header class="section-head"><span class="icon icon-lg icon-sprout"></span><div><h2>How to help</h2></div></header>
       <ol>
-        <li>Find a torrent below marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
+        <li>Find a torrent marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
         <li>Click <strong>copy</strong> to grab its magnet link</li>
-        <li>Paste the magnet link into your torrent client (qBittorrent, Transmission, Deluge, etc.)</li>
+        <li>Paste the magnet link into your torrent client (qBittorrent, Deluge&hellip;)</li>
         <li>Keep seeding. Every seeder matters</li>
       </ol>
-      <p style="margin-top:8px;color:var(--text2)">Want to refresh the data? Clone <a href="https://github.com/Project-ELYX/ATor">the repo</a>, run <code>python3 scrape_swarm.py</code>, and submit a PR with the updated JSON.</p>
     </div>
-    <div class="bulk-gen" id="bulk-gen">
-      <div class="bulk-gen-inner">
-        <div class="bulk-top">
-          <div class="bulk-title"><span class="icon icon-zap"></span> Seed Generator</div>
-          <p class="bulk-desc">How much space can you give? We'll pick the most critical torrents that fit.</p>
-        </div>
-        <div class="bulk-inputs">
-          <div class="bulk-space-row">
-            <input type="number" id="bulk-space" placeholder="e.g. 500" min="0" step="any">
-            <select id="bulk-unit">
-              <option value="gb">GB</option>
-              <option value="tb">TB</option>
-            </select>
-          </div>
-          <select id="bulk-strategy">
-            <option value="mixed-rescue">Mixed rescue (recommended)</option>
-            <option value="danger-first">Most endangered first</option>
-            <option value="anna-formula">Anna's seeding formula</option>
-            <option value="smallest-first">Smallest first (seed more files)</option>
-            <option value="biggest-impact">Biggest rescue first</option>
-          </select>
-          <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead</label>
-          <button class="btn btn-primary" id="bulk-gen-btn">Generate</button>
-          <button class="btn btn-sm" id="bulk-clear-btn" style="display:none">&#10005; Clear</button>
-        </div>
-      </div>
-    </div>
-    <div class="bulk-result" id="bulk-result" style="display:none">
-      <div class="bulk-result-inner">
-        <div class="bulk-stats-row">
-          <div class="stat-card"><div class="num" id="bulk-count">&mdash;</div><div class="lbl">Torrents</div></div>
-          <div class="stat-card"><div class="num" id="bulk-size">&mdash;</div><div class="lbl">Size</div></div>
-          <div class="stat-card dead"><div class="num" id="bulk-dead">&mdash;</div><div class="lbl">Dead</div></div>
-          <div class="stat-card critical"><div class="num" id="bulk-crit">&mdash;</div><div class="lbl">Critical</div></div>
-        </div>
-        <div class="bulk-actions">
-          <button class="btn btn-primary btn-sm" id="bulk-download-btn"><span class="icon icon-sm icon-download"></span> Download</button>
-          <button class="btn btn-sm" id="bulk-copy-btn"><span class="icon icon-sm icon-heart-plus"></span> Copy All</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  </aside>
 
+  <!-- every torrent table -->
+  <main class="section slim">
+  <header class="section-head">
+    <span class="icon icon-lg icon-activity"></span>
+    <div><h2>Every torrent</h2><p class="count-line" id="count-line"></p></div>
+    <button class="btn" id="export-magnets-btn"><span class="icon icon-sm icon-download"></span> Export Magnets</button>
+    <button class="btn" id="export-csv-btn"><span class="icon icon-sm icon-download"></span> Export CSV</button>
+  </header>
   <div class="controls">
     <input type="text" class="search-box" id="f-search" placeholder="Search by name&hellip;">
     <select id="f-danger">
@@ -110,10 +108,8 @@
       <option value="content">Content Only</option>
       <option value="metadata">Metadata Only</option>
     </select>
-    <input type="number" id="f-min" placeholder="Min GB" style="width:85px">
-    <input type="number" id="f-max" placeholder="Max GB" style="width:85px">
-    <input type="number" id="f-anna-min" placeholder="Min Score" step="any" style="width:95px">
-    <input type="number" id="f-anna-max" placeholder="Max Score" step="any" style="width:95px">
+    <span class="range"><input type="number" id="f-min" placeholder="Min GB"><input type="number" id="f-max" placeholder="Max GB"></span>
+    <span class="range"><input type="number" id="f-anna-min" placeholder="Min Score" step="any"><input type="number" id="f-anna-max" placeholder="Max Score" step="any"></span>
     <select id="f-sort">
       <option value="seeders_asc">Seeders &uarr; (most urgent)</option>
       <option value="seeders_desc">Seeders &darr;</option>
@@ -123,12 +119,9 @@
       <option value="size_asc">Size &uarr; (smallest first)</option>
       <option value="change_asc">Change &uarr; (biggest drop)</option>
     </select>
-    <button class="btn" id="export-magnets-btn"><span class="icon icon-sm icon-download"></span> Export Magnets</button>
-    <button class="btn" id="export-csv-btn"><span class="icon icon-sm icon-download"></span> Export CSV</button>
   </div>
 
-  <div class="count-line" id="count-line"></div>
-
+  <!-- obsolete banner -->
   <div id="obsolete-banner" style="display:none;padding:10px 16px;margin:8px 0;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--text2);font-size:13px">
     <span class="icon icon-info" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--text2)"></span>
     These torrents have been superseded by newer versions. They are <strong style="color:var(--text)">not included</strong> in the seed suggestion algorithm and are shown for information only. Seed the active collection first.
@@ -139,6 +132,7 @@
     <div>Loading torrent data&hellip;</div>
   </div>
 
+  <!-- tooltips -->
   <div class="table-wrap" id="table-wrap" style="display:none">
     <table>
       <thead><tr>
@@ -158,7 +152,18 @@
       <tbody id="tbody"></tbody>
     </table>
   </div>
+  <nav class="pager" id="pager" aria-label="Torrent pages" hidden>
+    <span id="pager-range"></span>
+    <span class="pager-btns" id="pager-btns">
+      <button type="button" class="btn" data-go="first">First</button><button type="button" class="btn" data-go="prev">&lsaquo; Previous</button>
+      <label>Page <input type="number" id="pager-page" min="1" value="1"> of <span id="pager-count"></span></label>
+      <button type="button" class="btn" data-go="next">Next &rsaquo;</button><button type="button" class="btn" data-go="last">Last</button>
+    </span>
+  </nav>
 
+  </main>
+
+  <!-- footy -->
   <div class="footer">
     <strong>ATor:</strong> Helping to preserve humanity's library, one torrent at a time.<br>
     Seeding formula: <code>(seeders + 0.1 &times; leechers) &times; size_fraction + random(0, 2)</code> from Anna's Archive torrent page.<br>
@@ -166,6 +171,6 @@
   </div>
 </div>
 
-<script src="js/dashboard.js"></script>
+<script src="js/dashboard/dashboard.js"></script>
 </body>
 </html>

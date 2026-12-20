@@ -84,16 +84,31 @@ function fetchResults(append) {
       data.results.forEach(function(r) {
         var card = document.createElement('div');
         card.className = 'result-card';
-        card.innerHTML =
-          '<div class="result-title">' + esc(r.title || 'Untitled') + '</div>' +
-          '<div class="result-meta">' +
+        var meta =
             (r.author ? '<span>' + esc(r.author) + '</span>' : '') +
+            (r.year ? '<span>' + esc(r.year) + '</span>' : '') +
             (r.lang ? '<span>' + esc(r.lang.toUpperCase()) + '</span>' : '') +
             (r.format ? '<span>' + esc(r.format.toUpperCase()) + '</span>' : '') +
             '<span>' + fmtSize(r.size_bytes) + '</span>' +
-            (r.source ? '<span class="result-source">' + esc(r.source) + '</span>' : '') +
-            (r.isbn ? '<span>ISBN: ' + esc(r.isbn) + '</span>' : '') +
-          '</div>';
+            (r.publisher ? '<span>' + esc(r.publisher) + '</span>' : '');
+        var torrent = '';
+        if (r.torrent) {
+          torrent = '<div class="result-torrent">' +
+            '<span class="icon icon-sm icon-download" style="vertical-align:-2px;margin-right:4px;background:var(--green)"></span>' +
+            '<span style="color:var(--green)">Available</span> in torrent <code>' + esc(r.torrent) + '</code>' +
+            (r.file_path ? ' &mdash; file <code>' + esc(r.file_path) + '</code>' : '') +
+            '</div>';
+        } else {
+          torrent = '<div class="result-torrent" style="color:var(--text2)">' +
+            '<span class="icon icon-sm icon-info" style="vertical-align:-2px;margin-right:4px;background:var(--text2)"></span>' +
+            'Torrent mapping pending' +
+            '</div>';
+        }
+        card.innerHTML =
+          '<div class="result-title">' + esc(r.title || 'Untitled') + '</div>' +
+          (r.series ? '<div class="result-series">' + esc(r.series) + '</div>' : '') +
+          '<div class="result-meta">' + meta + '</div>' +
+          torrent;
         container.appendChild(card);
       });
 

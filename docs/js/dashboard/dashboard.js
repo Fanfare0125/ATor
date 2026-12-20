@@ -1,9 +1,10 @@
 /* ATor dashboard logic */
 
 let allRows = [], filtered = [], sortCol = 'live_seeders', sortDir = 'asc';
-const PAGE = 300;
-let shown = 0;
+const PAGE = window.matchMedia('(max-width: 768px)').matches ? 25 : 100;
+let page = 0;
 let bulkSelected = [];
+const LEVELS = ['dead', 'critical', 'endangered', 'healthy'];
 
 async function init() {
   try {
@@ -17,8 +18,7 @@ async function init() {
     });
     const s = d.stats;
 
-    document.getElementById('h-total').textContent = s.total.toLocaleString();
-    document.getElementById('h-time').textContent = timeAgo(d.stats.scrape_time);
+    setScrapePill(s.scrape_time);
     document.getElementById('s-total').textContent = s.total.toLocaleString();
     document.getElementById('s-dead').textContent = s.dead.toLocaleString();
     document.getElementById('s-critical').textContent = s.critical.toLocaleString();
@@ -26,9 +26,14 @@ async function init() {
     document.getElementById('s-healthy').textContent = s.healthy.toLocaleString();
     document.getElementById('s-dead-tb').textContent = s.dead_tb;
     document.getElementById('s-crit-tb').textContent = s.critical_tb;
-    document.getElementById('s-total-tb').textContent = s.total_tb;
+    document.getElementById('s-total-tb').textContent = s.total_tb.toLocaleString();
     document.getElementById('s-endang-tb').textContent = s.endangered_tb;
     document.getElementById('s-healthy-tb').textContent = s.healthy_tb;
+    LEVELS.forEach(function(k) {
+      const pct = 100 * s[k] / s.total;
+      document.querySelectorAll('.level.' + k + ' .level-gauge i, .level-gauge.split i.' + k).forEach(i => { i.style.width = pct + '%'; });
+      document.getElementById('p-' + k).textContent = Math.round(pct) + '%';
+    });
 
     const sources = [...new Set(allRows.map(r => r.source))].sort();
     const sel = document.getElementById('f-source');
@@ -55,6 +60,8 @@ function render() {
   const hasAnnaMin = !isNaN(annaMin);
   const hasAnnaMax = !isNaN(annaMax);
   const search = document.getElementById('f-search').value.toLowerCase();
+
+  document.querySelectorAll('#levels .level').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === danger)));
 
   filtered = allRows.filter(r => {
     if (danger === 'obsolete') { if (!r.obsolete) return false; }
@@ -117,16 +124,16 @@ function render() {
     if (th.dataset.col === sortCol) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
   });
 
-  shown = 0;
-  document.getElementById('tbody').innerHTML = '';
+  page = 0;
   renderPage();
 }
 
 function renderPage() {
   const tbody = document.getElementById('tbody');
-  const end = Math.min(shown + PAGE, filtered.length);
+  const start = page * PAGE;
+  const end = Math.min(start + PAGE, filtered.length);
   let h = '';
-  for (let i = shown; i < end; i++) {
+  for (let i = start; i < end; i++) {
     const r = filtered[i];
     const prev = r.prev_seeders !== undefined ? r.prev_seeders : r.live_seeders;
     const chg = r.live_seeders >= 0 ? r.live_seeders - prev : null;
@@ -138,22 +145,48 @@ function renderPage() {
     var trendBadge = { hemorrhaging: 'badge-hemorrhaging', bleeding: 'badge-bleeding', stable: 'badge-trend-stable', recovering: 'badge-recovering', rallying: 'badge-rallying', 'new': 'badge-trend-new' }[r.trend] || '';
     var trendLabel = r.trend || '\u2014';
     h += '<tr class="danger-' + r.danger + '">' +
-      '<td><span class="badge badge-' + r.danger + '">' + r.danger + '</span></td>' +
-      '<td>' + (r.live_seeders >= 0 ? r.live_seeders : '\u2014') + '</td>' +
-      '<td>' + chgHtml + '</td>' +
-      '<td><span class="badge ' + trendBadge + '">' + trendLabel + '</span></td>' +
-      '<td>' + (r.live_leechers >= 0 ? r.live_leechers : '\u2014') + '</td>' +
-      '<td><span class="badge ' + swarmBadge + '">' + swarmLabel + '</span></td>' +
-      '<td>' + r.old_seeders + ' ' + blHtml + '</td>' +
-      '<td>' + r.data_size_gb + '</td>' +
-      '<td>' + (r.anna_score >= 0 ? r.anna_score.toFixed(1) : '\u2014') + '</td>' +
-      '<td>' + esc(String(r.source ?? '')) + '</td>' +
+      '<td data-l="Status"><span class="badge badge-' + r.danger + '">' + r.danger + '</span></td>' +
+      '<td data-l="Seeders">' + (r.live_seeders >= 0 ? r.live_seeders : '\u2014') + '</td>' +
+      '<td data-l="Change">' + chgHtml + '</td>' +
+      '<td data-l="Trend"><span class="badge ' + trendBadge + '">' + trendLabel + '</span></td>' +
+      '<td data-l="Leechers">' + (r.live_leechers >= 0 ? r.live_leechers : '\u2014') + '</td>' +
+      '<td data-l="Swarm"><span class="badge ' + swarmBadge + '">' + swarmLabel + '</span></td>' +
+      '<td data-l="Baseline">' + r.old_seeders + ' ' + blHtml + '</td>' +
+      '<td data-l="Size GB">' + r.data_size_gb + '</td>' +
+      '<td data-l="Anna score">' + (r.anna_score >= 0 ? r.anna_score.toFixed(1) : '\u2014') + '</td>' +
+      '<td data-l="Source">' + esc(String(r.source ?? '')) + '</td>' +
       '<td class="name-col" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
-      '<td><button class="mag" data-i="' + i + '">copy</button></td>' +
+      '<td class="mag-col"><button class="mag" data-i="' + i + '">copy</button></td>' +
       '</tr>';
   }
-  tbody.insertAdjacentHTML('beforeend', h);
-  shown = end;
+  tbody.innerHTML = h;
+  document.getElementById('table-wrap').scrollTop = 0;
+  renderPager(start, end);
+}
+
+function pageCount() { return Math.max(1, Math.ceil(filtered.length / PAGE)); }
+
+function renderPager(start, end) {
+  const n = pageCount();
+  document.getElementById('pager').hidden = false;
+  document.getElementById('pager-range').textContent = filtered.length
+    ? (start + 1).toLocaleString() + '\u2013' + end.toLocaleString() + ' of ' + filtered.length.toLocaleString()
+    : 'Nothing matches these filters';
+  document.getElementById('pager-btns').hidden = n < 2;
+  document.getElementById('pager-count').textContent = n.toLocaleString();
+  const box = document.getElementById('pager-page');
+  box.max = n;
+  box.value = page + 1;
+  document.querySelectorAll('#pager-btns button').forEach(b => {
+    b.disabled = (b.dataset.go === 'first' || b.dataset.go === 'prev') ? page === 0 : page === n - 1;
+  });
+}
+
+function goToPage(p) {
+  page = Math.min(Math.max(0, p), pageCount() - 1);
+  renderPage();
+  const wrap = document.getElementById('table-wrap');
+  if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView();
 }
 
 function setSort(col) {
@@ -173,16 +206,6 @@ document.getElementById('f-sort').addEventListener('change', function () {
   render();
 });
 
-function cpMag(btn, idx) {
-  const r = filtered[idx];
-  if (r && r.magnet) {
-    navigator.clipboard.writeText(r.magnet).then(() => {
-      btn.textContent = '\u2713'; btn.classList.add('ok');
-      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('ok'); }, 1500);
-    });
-  }
-}
-
 function exportMagnets() {
   const m = filtered.filter(r => r.magnet).map(r => r.magnet).join('\n');
   dl('anna_magnets.txt', m, 'text/plain');
@@ -200,7 +223,9 @@ function exportCSV() {
 /* Bulk Seed Generator */
 function generateBulk() {
   const spaceVal = parseFloat(document.getElementById('bulk-space').value);
-  if (!spaceVal || spaceVal <= 0) { alert('Enter your available space'); return; }
+  const msg = document.getElementById('bulk-msg');
+  if (!spaceVal || spaceVal <= 0) { msg.textContent = 'Pick a size above, or type your own.'; document.getElementById('bulk-space').focus(); return; }
+  msg.textContent = '';
   const unit = document.getElementById('bulk-unit').value;
   const budgetGB = unit === 'tb' ? spaceVal * 1024 : spaceVal;
   const strategy = document.getElementById('bulk-strategy').value;
@@ -297,15 +322,14 @@ function generateBulk() {
   document.getElementById('bulk-crit').textContent = counts.critical.toLocaleString();
   document.getElementById('bulk-result').style.display = '';
   document.getElementById('bulk-clear-btn').style.display = '';
-  document.getElementById('bulk-gen-btn').textContent = '\u21BB Reroll';
+  document.getElementById('bulk-gen-btn').textContent = '\u21BB Pick again';
 
   const selectedBtihs = new Set(bulkSelected.map(r => r.btih));
   filtered = filtered.filter(r => selectedBtihs.has(r.btih));
   document.getElementById('count-line').textContent =
-    'Showing ' + filtered.length.toLocaleString() + ' selected of ' + allRows.length.toLocaleString() + ' torrents (seed generator active)';
+    'Showing ' + filtered.length.toLocaleString() + ' selected of ' + allRows.filter(r => !r.obsolete).length.toLocaleString() + ' torrents (seed generator active)';
   document.getElementById('table-wrap').classList.add('bulk-filtered');
-  shown = 0;
-  document.getElementById('tbody').innerHTML = '';
+  page = 0;
   renderPage();
 }
 
@@ -313,7 +337,7 @@ function clearBulk() {
   bulkSelected = [];
   document.getElementById('bulk-result').style.display = 'none';
   document.getElementById('bulk-clear-btn').style.display = 'none';
-  document.getElementById('bulk-gen-btn').textContent = 'Generate';
+  document.getElementById('bulk-gen-btn').textContent = 'Pick torrents for me';
   document.getElementById('table-wrap').classList.remove('bulk-filtered');
   render();
 }
@@ -328,18 +352,45 @@ function copyBulkMagnets() {
   if (!bulkSelected.length) return;
   const magnets = bulkSelected.map(r => r.magnet).join('\n');
   navigator.clipboard.writeText(magnets).then(() => {
-    const btn = document.querySelector('.bulk-actions .btn:nth-child(2)');
+    const btn = document.getElementById('bulk-copy-btn');
     const orig = btn.textContent;
     btn.textContent = '\u2713 Copied!';
     setTimeout(() => btn.textContent = orig, 2000);
   });
 }
 
-document.querySelector('.table-wrap').addEventListener('scroll', function () {
-  if (this.scrollTop + this.clientHeight >= this.scrollHeight - 300 && shown < filtered.length) renderPage();
+document.getElementById('pager-btns').addEventListener('click', function(e) {
+  var b = e.target.closest('button');
+  if (b) goToPage({ first: 0, prev: page - 1, next: page + 1, last: pageCount() - 1 }[b.dataset.go]);
+});
+document.getElementById('pager-page').addEventListener('change', function() { goToPage((parseInt(this.value, 10) || 1) - 1); });
+
+document.getElementById('levels').addEventListener('click', function(e) {
+  var b = e.target.closest('.level');
+  if (!b) return;
+  var sel = document.getElementById('f-danger');
+  sel.value = sel.value === b.dataset.level ? '' : b.dataset.level;
+  if (bulkSelected.length) clearBulk(); else render();
 });
 
-document.getElementById('bulk-gen-btn').addEventListener('click', generateBulk);
+document.getElementById('bulk-presets').addEventListener('click', function(e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  document.getElementById('bulk-space').value = b.dataset.n;
+  document.getElementById('bulk-unit').value = b.dataset.u;
+  markPreset();
+});
+
+function markPreset() {
+  var n = document.getElementById('bulk-space').value, u = document.getElementById('bulk-unit').value;
+  document.querySelectorAll('#bulk-presets button').forEach(function(b) {
+    b.setAttribute('aria-pressed', String(b.dataset.n === n && b.dataset.u === u));
+  });
+}
+document.getElementById('bulk-space').addEventListener('input', markPreset);
+document.getElementById('bulk-unit').addEventListener('change', markPreset);
+
+document.getElementById('bulk-gen').addEventListener('submit', function(e) { e.preventDefault(); generateBulk(); });
 document.getElementById('bulk-clear-btn').addEventListener('click', clearBulk);
 document.getElementById('bulk-download-btn').addEventListener('click', downloadBulkMagnets);
 document.getElementById('bulk-copy-btn').addEventListener('click', copyBulkMagnets);

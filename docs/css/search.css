@@ -32,8 +32,11 @@
 }
 .result-card:hover { border-color: var(--blue); }
 .result-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
-.result-meta { color: var(--text2); font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
+.result-series { color: var(--text2); font-size: 13px; font-style: italic; margin-bottom: 4px; }
+.result-meta { color: var(--text2); font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 .result-meta span { white-space: nowrap; }
+.result-torrent { font-size: 12px; margin-top: 2px; }
+.result-torrent code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 11px; }
 
 .search-empty {
   text-align: center; padding: 60px 20px; color: var(--text2);

@@ -7,31 +7,53 @@
 <title>ATor — Swarm Trends</title>
 <link rel="stylesheet" href="../css/shared.css">
 <link rel="stylesheet" href="../css/trends.css">
-<script src="../js/chart.umd.min.js"></script>
+<script src="../js/libraries/chart.umd.min.js"></script>
 </head>
 <body>
-<script src="../js/shared.js"></script>
-<script src="../js/nav-init.js" data-page="trends"></script>
+<script src="../js/shared/shared.js"></script>
+<script src="../js/shared/nav-bar.js" data-page="trends"></script>
 
+<!-- trends status cards -->
 <div class="container">
-  <div class="trends-hero" style="position:relative">
-    <a href="https://matrixmanatyrservice.github.io/ATor/" target="_blank" rel="noopener" style="position:absolute;left:0;top:0;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text2);font-size:12px;text-decoration:none;line-height:1.4">
-      <span style="color:var(--blue);font-weight:600">Peerwise Observer</span><br>
-      Drill-down views &amp; per-torrent timelines<br>by <span style="color:var(--text)">MatrixManAtYrService</span>
+  <h1 class="sr-only">ATor swarm trends</h1>
+  <div class="trends-top">
+    <section id="snapshot" style="display:none" aria-label="Start of tracking against the latest scrape">
+      <div class="levels">
+        <div class="level total" id="card-total">
+          <span class="level-head"><span class="level-name">Total</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+        <div class="level dead" id="card-dead">
+          <span class="level-head"><span class="level-name">Dead</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+        <div class="level critical" id="card-critical">
+          <span class="level-head"><span class="level-name">Critical</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+        <div class="level endangered" id="card-endangered">
+          <span class="level-head"><span class="level-name">Endangered</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+        <div class="level healthy" id="card-healthy">
+          <span class="level-head"><span class="level-name">Healthy</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+        <div class="level risk" id="card-risk">
+          <span class="level-head"><span class="level-name">TB at risk</span><span class="level-desc"></span></span>
+          <span class="change"><b class="was" title="Start">&mdash;</b><i aria-label="to">&rarr;</i><b class="now" title="Now">&mdash;</b></span>
+        </div>
+      </div>
+    </section>
+    <a class="peerwise" href="https://matrixmanatyrservice.github.io/ATor/" target="_blank" rel="noopener">
+      <span class="peerwise-tag">Community made</span>
+      <strong>Peerwise Observer</strong>
+      <span class="peerwise-what">Per-torrent timelines, by MatrixManAtYrService</span>
+      <span class="peerwise-go">Visit &#8599;</span>
     </a>
-    <h1><span class="icon icon-lg icon-trending-up"></span> Swarm Trends</h1>
-    <p>Track how Anna's Archive torrent health changes over time.</p>
   </div>
 
-  <div id="snapshot" class="snapshot-grid" style="display:none">
-    <div class="snap-card dead"><div class="snap-num" id="snap-dead">—</div><div class="snap-lbl">Dead</div></div>
-    <div class="snap-card critical"><div class="snap-num" id="snap-critical">—</div><div class="snap-lbl">Critical</div></div>
-    <div class="snap-card endangered"><div class="snap-num" id="snap-endangered">—</div><div class="snap-lbl">Endangered</div></div>
-    <div class="snap-card healthy"><div class="snap-num" id="snap-healthy">—</div><div class="snap-lbl">Healthy</div></div>
-    <div class="snap-card total"><div class="snap-num" id="snap-total">—</div><div class="snap-lbl">Total</div></div>
-    <div class="snap-card at-risk"><div class="snap-num" id="snap-risk-tb">—</div><div class="snap-lbl">TB at Risk</div></div>
-  </div>
-
+  <!-- trends status if no data -->
   <div id="trends-status" class="trends-status" style="display:none">
     <div class="collecting"><span class="icon icon-clock"></span> Collecting data&hellip;</div>
     <p style="margin-top:12px;">The auto-scraper runs every 6 hours. Charts will appear after a few data points accumulate.</p>
@@ -42,67 +64,104 @@
     <div>Loading history&hellip;</div>
   </div>
 
-  <div id="charts" class="charts-grid" style="display:none">
+  <!-- whole swarm charts-->
+  <section class="section" id="charts" style="display:none">
+    <header class="section-head">
+      <span class="icon icon-lg icon-activity"></span>
+      <div><h2>Whole swarm over time</h2><p>Every torrent together, scrape by scrape. <span class="hint-mouse">Point at a name to isolate it, click to hide it.</span><span class="hint-touch">Tap a name to hide it.</span></p></div>
+      <button type="button" class="btn shapes-toggle" title="Gives every line its own marker shape, so you don't need colour to tell them apart">Marker shapes <b>Off</b></button>
+    </header>
+    <div class="charts-grid">
     <div class="chart-card">
-      <h2><span class="icon icon-activity"></span> Torrent Health</h2>
+      <h2><span class="icon icon-activity"></span> Torrent health <span class="chart-note tl-span"></span></h2>
       <div class="chart-wrap"><canvas id="chart-health"></canvas></div>
     </div>
     <div class="chart-card">
-      <h2><span class="icon icon-shield"></span> Data at Risk (TB)</h2>
+      <h2><span class="icon icon-shield"></span> Data at risk <span class="chart-note tl-span"></span></h2>
       <div class="chart-wrap"><canvas id="chart-tb"></canvas></div>
     </div>
   </div>
+  </section>
 
-  <div id="timeline" class="timeline-info" style="display:none">
-    <span id="tl-points">—</span> data points &middot; First: <span id="tl-first">—</span> &middot; Latest: <span id="tl-last">—</span>
-  </div>
-
-  <h2 class="section-heading" id="source-heading" style="display:none"><span class="icon icon-lg icon-gauge"></span> Health by Source</h2>
-
-  <div id="source-charts" class="charts-grid" style="display:none">
-    <div class="chart-card">
-      <h2><span class="icon icon-activity"></span> Torrents by Source</h2>
-      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-health"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <h2><span class="icon icon-shield"></span> TB by Source</h2>
-      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-tb"></canvas></div>
-    </div>
-  </div>
-
-  <h2 class="section-heading" id="source-trends-heading" style="display:none"><span class="icon icon-lg icon-trending-up"></span> Source Trends Over Time</h2>
-
-  <div id="source-trends" style="display:none">
-    <div class="chart-card" style="margin-bottom:16px">
-      <h2><span class="icon icon-activity"></span> Dead + Critical by Source</h2>
-      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-trends"></canvas></div>
-      <div style="text-align:center;margin-top:8px">
-        <button id="source-trends-toggle" class="btn btn-sm">Show all sources</button>
+  <!-- health by sources charts -->
+  <section class="section" id="source-charts" style="display:none">
+    <header class="section-head">
+      <span class="icon icon-lg icon-gauge"></span>
+      <div><h2>Health by source</h2><p>Which collections are safe and which are slipping, as of the latest full scrape.</p></div>
+    </header>
+    <p class="strip-key"><span class="dead"><i></i>Dead</span><span class="critical"><i></i>Critical</span><span class="endangered"><i></i>Endangered</span><span class="healthy"><i></i>Healthy</span><span class="strip-tip">Biggest collections first. Hover or tap a row for the numbers.</span></p>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h2 class="strip-title"><span class="icon icon-activity"></span> Torrents <small>share of each collection's torrents</small></h2>
+        <div id="strips-torrents"></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="strip-title"><span class="icon icon-shield"></span> Terabytes <small>share of each collection's data</small></h2>
+        <div id="strips-tb"></div>
       </div>
     </div>
-    <div class="chart-card" style="margin-bottom:16px">
-      <h2><span class="icon icon-shield"></span> TB at Risk by Source</h2>
+  </section>
+
+  <!-- source trends -->
+  <section class="section" id="source-trends" style="display:none">
+    <header class="section-head">
+      <span class="icon icon-lg icon-trending-up"></span>
+      <div><h2>Source trends over time</h2><p>Dead and critical only, so falling is good. <span class="hint-mouse">Point at a name to isolate it, click to hide it.</span><span class="hint-touch">Tap a name to hide it.</span></p></div>
+      <button type="button" class="btn shapes-toggle" title="Gives every line its own marker shape, so you don't need colour to tell them apart">Marker shapes <b>Off</b></button>
+      <button id="source-trends-toggle" class="btn">Show all sources</button>
+    </header>
+    <div id="source-legend" class="source-legend" role="group" aria-label="Collections in both charts"></div>
+    <div class="charts-grid">
+    <div class="chart-card">
+      <h2><span class="icon icon-activity"></span> Dead and critical torrents</h2>
+      <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-trends"></canvas></div>
+          </div>
+    <div class="chart-card">
+      <h2><span class="icon icon-shield"></span> Dead and critical terabytes</h2>
       <div class="chart-wrap chart-wrap-tall"><canvas id="chart-source-tb-trends"></canvas></div>
     </div>
   </div>
+  </section>
 
-  <div id="source-extra" class="charts-grid" style="display:none">
+  <!-- where the terabytes are and the worst hit sources -->
+  <section class="section" id="source-extra" style="display:none">
+    <header class="section-head">
+      <span class="icon icon-lg icon-skull"></span>
+      <div><h2>Biggest and worst-hit</h2><p>Where the data sits, and which collections are closest to being lost.</p></div>
+    </header>
+    <div class="charts-grid">
     <div class="chart-card">
-      <h2><span class="icon icon-gauge"></span> Size Distribution</h2>
-      <div class="chart-wrap"><canvas id="chart-source-pie"></canvas></div>
+      <h2><span class="icon icon-gauge"></span> Where the terabytes are</h2>
+      <p class="map-key"><span>Box size is terabytes. In danger (dead or critical):</span><span><i class="step-1"></i>under 25%</span><span><i class="step-2"></i>25 to 50%</span><span><i class="step-3"></i>50 to 75%</span><span><i class="step-4"></i>over 75%</span></p>
+      <div id="source-map" class="source-map"></div>
     </div>
     <div class="chart-card">
-      <h2><span class="icon icon-skull"></span> Worst-Hit Sources</h2>
+      <h2><span class="icon icon-skull"></span> Worst-hit sources</h2>
       <div id="worst-sources" class="worst-table"></div>
     </div>
   </div>
+  </section>
 
+  <!-- footy -->
   <div class="footer">
     <strong>ATor Trends:</strong> Historical tracking for Anna's Archive torrent swarm.<br>
     Tool: <a href="https://github.com/Project-ELYX/ATor">github.com/Project-ELYX/ATor</a>
   </div>
 </div>
 
-<script src="../js/trends.js"></script>
+<div id="strip-readout" class="strip-readout" role="status" hidden></div>
+<script src="../js/trends/status-cards.js"></script>
+<script src="../js/trends/hover-box.js"></script>
+<script src="../js/trends/health-strips.js"></script>
+<script src="../js/trends/treemap.js"></script>
+<script src="../js/trends/worst-hit-table.js"></script>
+<script src="../js/trends/line-graphs/marker-shapes-button.js"></script>
+<script src="../js/trends/line-graphs/graph-setup.js"></script>
+<script src="../js/trends/line-graphs/line-look.js"></script>
+<script src="../js/trends/line-graphs/swarm-legend.js"></script>
+<script src="../js/trends/line-graphs/swarm-graphs.js"></script>
+<script src="../js/trends/line-graphs/source-graphs.js"></script>
+<script src="../js/trends/line-graphs/source-legend.js"></script>
+<script src="../js/trends/sources.js"></script>
 </body>
 </html>
