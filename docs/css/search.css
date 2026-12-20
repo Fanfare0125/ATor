@@ -43,4 +43,14 @@
 .search-status {
   text-align: center; padding: 40px 20px; color: var(--text2); font-size: 14px;
 }
-.search-status .building { color: var(--orange); }
+
+.load-more { text-align: center; padding: 16px 0 8px; }
+.load-more .btn {
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 20px; border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+.load-more .btn:hover { border-color: var(--blue); color: var(--blue); }
+
+.result-source {
+  background: var(--bg3, #21262d); padding: 1px 6px; border-radius: 4px; font-size: 11px;
+}

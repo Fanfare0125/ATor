@@ -294,6 +294,8 @@ async function loadSourceTrends() {
   } catch(e) { /* source trends are supplemental */ }
 }
 
+document.getElementById('source-trends-toggle').addEventListener('click', toggleSourceTrends);
+
 loadTrends();
 loadSourceCharts();
 loadSourceTrends();
