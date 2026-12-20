@@ -81,7 +81,9 @@ python build_index.py /path/to/metadata/files anna_index.db
 - ~100+ GB free for the output database (269M+ records across all sources)
 - Several hours of processing time (I/O bound, resumes on crash)
 
-The indexer **resumes on crash** — it tracks processed files, so restart anytime without losing progress. Corrupt frames in compressed data are caught and skipped.
+The indexer **resumes on crash** — it tracks processed files, so restart anytime and finished files are skipped. A file only counts as processed once it has been read to the end (checked against the size in its zstd seek table). A truncated or corrupt file is reported, its partial rows are discarded, and it is retried on the next run. Lines that are not valid JSON are skipped and counted.
+
+Databases built with an older version of the indexer use a different table layout and must be deleted and rebuilt.
 
 Once built:
 ```sql
