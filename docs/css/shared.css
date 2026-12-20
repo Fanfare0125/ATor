@@ -172,3 +172,5 @@ button.level:focus-visible { outline-offset: -4px; }
   .section { padding: 0 8px 8px; } .section-head, .section.slim > .section-head { flex-wrap: wrap; margin: 0 -8px 8px; padding: 12px; }
   .section-head > div { flex: 1; } .section-head h2 { font-size: 20px; } .section-head .btn { flex: 1 1 100%; }
 }
+/* small phones: all three nav links stay on one line */
+@media (max-width: 400px) { .site-nav { padding: 0 8px; } .site-nav a { padding: 12px 5px; font-size: 12px; } .nav-brand img { height: 22px; } .site-nav .nav-brand { padding: 0 6px 0 0; } }

@@ -45,7 +45,6 @@
   <aside class="rescue">
     <form class="section slim bulk-gen" id="bulk-gen">
       <header class="section-head"><span class="icon icon-lg icon-heart"></span><div><h2><label for="bulk-space">Got space to give?</label></h2></div></header>
-      <p class="bulk-desc">We'll pick what needs you most and fits.</p>
       <div class="bulk-presets" id="bulk-presets">
         <button type="button" data-n="100" data-u="gb">100 GB</button><button type="button" data-n="500" data-u="gb">500 GB</button><button type="button" data-n="1" data-u="tb">1 TB</button><button type="button" data-n="4" data-u="tb">4 TB</button>
       </div>
@@ -60,7 +59,9 @@
         <option value="smallest-first">Smallest first (seed more files)</option>
         <option value="biggest-impact">Biggest rescue first</option>
       </select>
+      <p class="bulk-desc" id="bulk-mode"></p>
       <label class="bulk-skip-dead"><input type="checkbox" id="bulk-skip-dead"> Skip dead torrents</label>
+      <p class="bulk-desc">Picking from: <strong id="bulk-from">all sources</strong></p>
       <button type="submit" class="btn btn-go" id="bulk-gen-btn">Pick torrents for me</button>
       <p class="bulk-msg" id="bulk-msg" role="status"></p>
     </form>
@@ -68,19 +69,19 @@
       <p><strong><span id="bulk-count"></span> torrents, <span id="bulk-size"></span></strong><br><span id="bulk-dead"></span> dead, <span id="bulk-crit"></span> critical</p>
       <div class="bulk-actions">
         <button type="button" class="btn btn-go" id="bulk-copy-btn">Copy all magnets</button>
-        <button type="button" class="btn" id="bulk-download-btn"><span class="icon icon-sm icon-download"></span> Download</button>
-        <button type="button" class="btn" id="bulk-clear-btn" style="display:none">&#10005; Clear</button>
+        <button type="button" class="btn" id="bulk-download-btn">Download</button>
+        <button type="button" class="btn" id="bulk-clear-btn" style="display:none">Clear</button>
       </div>
     </div>
-    <!-- help card section -->
+    <!-- how it works card -->
     <div class="section slim help-box">
-      <header class="section-head"><span class="icon icon-lg icon-sprout"></span><div><h2>How to help</h2></div></header>
+      <header class="section-head"><span class="icon icon-lg icon-sprout"></span><div><h2>How it works</h2></div></header>
       <ol>
-        <li>Find a torrent marked <span class="badge badge-dead">dead</span> or <span class="badge badge-critical">critical</span> that fits your available disk space</li>
-        <li>Click <strong>copy</strong> to grab its magnet link</li>
-        <li>Paste the magnet link into your torrent client (qBittorrent, Deluge&hellip;)</li>
-        <li>Keep seeding. Every seeder matters</li>
+        <li><strong>Choose a size</strong> and how to pick, then press the purple button</li>
+        <li><strong>Want just one source?</strong> Set it in the table's filters first</li>
+        <li><strong>Copy all magnets</strong> into your torrent app and keep seeding</li>
       </ol>
+      <p>Or click a status card and <strong>copy</strong> a row.</p>
     </div>
   </aside>
 
@@ -96,10 +97,10 @@
     <input type="text" class="search-box" id="f-search" placeholder="Search by name&hellip;">
     <select id="f-danger">
       <option value="">All Danger Levels</option>
-      <option value="dead">Dead (0)</option>
-      <option value="critical">Critical (1&ndash;2)</option>
-      <option value="endangered">Endangered (3&ndash;5)</option>
-      <option value="healthy">Healthy (&gt;5)</option>
+      <option value="dead">Dead: no seeders</option>
+      <option value="critical">Critical: 1&ndash;2 seeders</option>
+      <option value="endangered">Endangered: 3&ndash;5 seeders</option>
+      <option value="healthy">Healthy: 6+ seeders</option>
       <option value="obsolete">Obsolete (superseded) &#9432;</option>
     </select>
     <select id="f-source"><option value="">All Sources</option></select>
@@ -171,6 +172,7 @@
   </div>
 </div>
 
+<script src="js/dashboard/seed-picker.js"></script>
 <script src="js/dashboard/dashboard.js"></script>
 </body>
 </html>
