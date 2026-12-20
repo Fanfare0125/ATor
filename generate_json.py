@@ -18,7 +18,6 @@ EXTRA_TRACKERS = [
     "udp://open.tracker.cl:1337/announce",
     "udp://tracker.torrent.eu.org:451/announce",
     "udp://open.stealth.si:80/announce",
-    "udp://exodus.desync.com:6969/announce",
 ]
 
 

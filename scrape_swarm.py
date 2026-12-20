@@ -28,8 +28,8 @@ TRACKERS = [
     "udp://open.tracker.cl:1337/announce",
     "udp://tracker.torrent.eu.org:451/announce",
     "udp://open.stealth.si:80/announce",
-    "udp://exodus.desync.com:6969/announce",
 ]
+PER_TRACKER_TIMEOUT = 180
 BATCH_SIZE = 74
 TIMEOUT = 10
 MAX_RETRIES = 3
@@ -131,8 +131,12 @@ def scrape_tracker(tracker_url, torrents):
     results = {}
     failed_batches = 0
     reconnect_every = 50
+    tracker_start = time.time()
 
     for batch_idx, batch in enumerate(batches):
+        if time.time() - tracker_start > PER_TRACKER_TIMEOUT:
+            print(f"    Time limit ({PER_TRACKER_TIMEOUT}s) reached, moving on")
+            break
         if batch_idx > 0 and batch_idx % reconnect_every == 0:
             connection_id = udp_connect(sock, resolved_host, port)
             if connection_id is None:
