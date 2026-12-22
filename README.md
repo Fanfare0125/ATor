@@ -51,7 +51,7 @@ ATor supplements the December 2026 catalog with 15 historical records. The scrap
 - The [March 2024 catalog](https://web.archive.org/web/20240324090640id_/https://annas-archive.org/dyn/torrents.json) lists nine Libgen Comics torrents, eight marked obsolete.
 - The [May 2024 catalog](https://web.archive.org/web/20240523102003id_/https://annas-archive.se/dyn/torrents.json) and [June 2024 listing](https://web.archive.org/web/20240610040539/https://annas-archive.org/torrents) identify two earlier versions of `aa_derived_mirror_metadata`. Both are marked obsolete because later versions superseded them. The June listing gives only a rounded size, so its exact byte count remains unknown.
 - The [January 2026 catalog](https://web.archive.org/web/20260111040851id_/https://annas-archive.se/dyn/torrents.json) lists three Spotify data torrents.
-- The [external 四库全书 magnet](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline.
+- The external magnet for [Siku Quanshu (四库全书 in Chinese)](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline.
 
 Baseline counts come from the linked snapshots. The dashboard shows a dash for missing values and skips torrents of unknown size in size-based suggestions.
 
