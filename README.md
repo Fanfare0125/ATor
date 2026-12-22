@@ -46,7 +46,14 @@ ATor has two faces: a **web dashboard** anyone can use in a browser, and **tools
 
 Filter torrents by danger level, source library, and size. Copy magnet links with one click. The **Bulk Seed Generator** picks the most endangered torrents that fit your available disk space.
 
-ATor supplements the December 2026 catalog with 13 records from earlier snapshots. The [March 2024 catalog](https://web.archive.org/web/20240324090640id_/https://annas-archive.org/dyn/torrents.json) lists nine Libgen Comics torrents, eight marked obsolete. The [January 2026 catalog](https://web.archive.org/web/20260111040851id_/https://annas-archive.se/dyn/torrents.json) lists three Spotify data torrents. Their baseline counts come from those snapshots. The [external 四库全书 magnet](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline. The dashboard shows a dash for those values and excludes the magnet from size-based suggestions.
+ATor supplements the December 2026 catalog with 15 historical records. The scraper checks all 25,520 hashes. The dashboard counts 25,391 active torrents and lists 129 obsolete versions separately.
+
+- The [March 2024 catalog](https://web.archive.org/web/20240324090640id_/https://annas-archive.org/dyn/torrents.json) lists nine Libgen Comics torrents, eight marked obsolete.
+- The [May 2024 catalog](https://web.archive.org/web/20240523102003id_/https://annas-archive.se/dyn/torrents.json) and [June 2024 listing](https://web.archive.org/web/20240610040539/https://annas-archive.org/torrents) identify two earlier versions of `aa_derived_mirror_metadata`. Both are marked obsolete because later versions superseded them. The June listing gives only a rounded size, so its exact byte count remains unknown.
+- The [January 2026 catalog](https://web.archive.org/web/20260111040851id_/https://annas-archive.se/dyn/torrents.json) lists three Spotify data torrents.
+- The [external 四库全书 magnet](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline.
+
+Baseline counts come from the linked snapshots. The dashboard shows a dash for missing values and skips torrents of unknown size in size-based suggestions.
 
 ### 🔧 Self-Hosted Tools
 
