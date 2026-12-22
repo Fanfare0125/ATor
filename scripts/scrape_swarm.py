@@ -214,12 +214,13 @@ def build_rows(torrents, results, found):
     for t in torrents:
         btih = t["btih"]
         live = results.get(btih)
+        size = t.get("data_size")
         row = {
             "btih": btih,
             "display_name": t.get("display_name", ""),
             "group": t.get("top_level_group_name", ""),
             "source": t.get("group_name", ""),
-            "data_size_gb": round(t.get("data_size", 0) / (1024**3), 2),
+            "data_size_gb": round(size / (1024**3), 2) if size is not None else None,
             "is_metadata": t.get("is_metadata", False),
             "march_seeders": t.get("seeders", 0),
             "march_leechers": t.get("leechers", 0),
@@ -234,10 +235,12 @@ def build_rows(torrents, results, found):
             "obsolete": t.get("obsolete", False),
         }
 
-        if live:
-            row["delta_seeders"] = live["seeders"] - t.get("seeders", 0)
-        else:
+        if not live:
             row["delta_seeders"] = "FAILED"
+        elif row["march_seeders"] is None:
+            row["delta_seeders"] = None
+        else:
+            row["delta_seeders"] = live["seeders"] - row["march_seeders"]
 
         rows.append(row)
 
@@ -262,9 +265,10 @@ def print_report(rows):
     endangered = sum(1 for r in scraped if 2 < r["live_seeders"] <= 5)
     healthy = sum(1 for r in scraped if r["live_seeders"] > 5)
 
-    total_dead_gb = sum(r["data_size_gb"] for r in scraped if r["live_seeders"] == 0)
+    sized = [r for r in scraped if r["data_size_gb"] is not None]
+    total_dead_gb = sum(r["data_size_gb"] for r in sized if r["live_seeders"] == 0)
     total_critical_gb = sum(
-        r["data_size_gb"] for r in scraped if 0 < r["live_seeders"] <= 2
+        r["data_size_gb"] for r in sized if 0 < r["live_seeders"] <= 2
     )
 
     print(f"\n--- TRIAGE REPORT ---")
@@ -277,7 +281,7 @@ def print_report(rows):
     if dead > 0:
         print(f"\n--- TOP 20 DEAD TORRENTS (largest first) ---")
         dead_rows = sorted(
-            [r for r in scraped if r["live_seeders"] == 0],
+            [r for r in sized if r["live_seeders"] == 0],
             key=lambda r: -r["data_size_gb"],
         )
         for r in dead_rows[:20]:
@@ -288,7 +292,7 @@ def print_report(rows):
     if critical > 0:
         print(f"\n--- TOP 20 CRITICAL TORRENTS (fewest seeders, then largest) ---")
         crit_rows = sorted(
-            [r for r in scraped if 0 < r["live_seeders"] <= 2],
+            [r for r in sized if 0 < r["live_seeders"] <= 2],
             key=lambda r: (r["live_seeders"], -r["data_size_gb"]),
         )
         for r in crit_rows[:20]:

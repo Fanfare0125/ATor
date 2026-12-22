@@ -44,7 +44,9 @@ ATor has two faces: a **web dashboard** anyone can use in a browser, and **tools
 
 **[Open the dashboard →](https://Project-ELYX.github.io/ATor/)**
 
-Browse all 25,386 torrents filtered by danger level, source library, and size. Copy magnet links with one click. The **Bulk Seed Generator** picks the most endangered torrents that fit your available disk space: tell it how much room you have, it tells you what to save.
+Filter torrents by danger level, source library, and size. Copy magnet links with one click. The **Bulk Seed Generator** picks the most endangered torrents that fit your available disk space.
+
+ATor supplements the December 2026 catalog with 13 records from earlier snapshots. The [March 2024 catalog](https://web.archive.org/web/20240324090640id_/https://annas-archive.org/dyn/torrents.json) lists nine Libgen Comics torrents, eight marked obsolete. The [January 2026 catalog](https://web.archive.org/web/20260111040851id_/https://annas-archive.se/dyn/torrents.json) lists three Spotify data torrents. Their baseline counts come from those snapshots. The [external 四库全书 magnet](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline. The dashboard shows a dash for those values and excludes the magnet from size-based suggestions.
 
 ### 🔧 Self-Hosted Tools
 

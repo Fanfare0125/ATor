@@ -63,17 +63,17 @@ def dashboard_row(r):
         "name": r["display_name"],
         "group": r["group"],
         "source": r["source"],
-        "data_size_gb": float(r["data_size_gb"]),
+        "data_size_gb": float(r["data_size_gb"]) if r["data_size_gb"] else None,
         "is_metadata": r["is_metadata"] == "True",
-        "old_seeders": int(r["march_seeders"]),
-        "old_leechers": int(r["march_leechers"]),
+        "old_seeders": int(r["march_seeders"]) if r["march_seeders"] else None,
+        "old_leechers": int(r["march_leechers"]) if r["march_leechers"] else None,
         "live_seeders": ls,
         "live_leechers": ll,
         "live_completed": lc,
         "danger": danger_level(ls),
         "anna_score": -1,
         "magnet": r["magnet_link"],
-        "aa_seeding": r["aa_was_seeding"] == "True",
+        "aa_seeding": r["aa_was_seeding"] == "True" if r["aa_was_seeding"] else None,
         "obsolete": r.get("obsolete", "False") == "True",
     }
 
@@ -180,10 +180,11 @@ def score_rows(rows):
     Accepts dashboard rows containing sizes and live peer counts.
     Returns None and updates scores for rows with seeders.
     """
-    avg_size = sum(r["data_size_gb"] for r in rows) / max(len(rows), 1)
+    sizes = [r["data_size_gb"] for r in rows if r["data_size_gb"] is not None]
+    avg_size = sum(sizes) / max(len(sizes), 1)
     rng = random.Random(42)
     for r in rows:
-        if r["live_seeders"] > 0 and avg_size > 0:
+        if r["live_seeders"] > 0 and r["data_size_gb"] is not None and avg_size > 0:
             size_frac = r["data_size_gb"] / avg_size
             r["anna_score"] = round(
                 (r["live_seeders"] + 0.1 * r["live_leechers"]) * size_frac
@@ -208,11 +209,11 @@ def summarize(rows):
         "obsolete_with_seeders": sum(
             1 for r in rows if r.get("obsolete") and r["live_seeders"] > 0
         ),
-        "total_tb": round(sum(r["data_size_gb"] for r in scraped) / 1024, 1),
+        "total_tb": round(sum(r["data_size_gb"] or 0 for r in scraped) / 1024, 1),
         "scrape_time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
     for level in ("dead", "critical", "endangered", "healthy"):
-        sizes = [r["data_size_gb"] for r in scraped if r["danger"] == level]
+        sizes = [r["data_size_gb"] or 0 for r in scraped if r["danger"] == level]
         stats[level] = len(sizes)
         stats[level + "_tb"] = round(sum(sizes) / 1024, 1)
     return stats

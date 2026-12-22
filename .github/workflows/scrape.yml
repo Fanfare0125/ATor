@@ -55,6 +55,8 @@ jobs:
           rows = d.get('rows', [])
           by_source = {}
           for r in rows:
+              if r.get('obsolete'):
+                  continue
               src = r.get('source', 'unknown')
               if src not in by_source:
                   by_source[src] = {'dead': 0, 'critical': 0, 'endangered': 0, 'healthy': 0, 'tb': 0, 'dead_tb': 0, 'crit_tb': 0}
@@ -62,7 +64,7 @@ jobs:
               danger = r.get('danger', 'unknown')
               if danger in b:
                   b[danger] += 1
-              sz = r.get('data_size_gb', 0)
+              sz = r.get('data_size_gb') or 0
               b['tb'] += sz
               if danger == 'dead':
                   b['dead_tb'] += sz
