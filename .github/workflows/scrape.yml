@@ -19,18 +19,18 @@ jobs:
     steps:
       # 1 - Check out
       - name: Checkout repo
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # 2 - Set up Python
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       # 3 - Run the scraper
-      # Query UDP tracker for every torrent's live seeder/leecher count. ~ 2 minutes for 25k torrents.
+      # Check the full catalog first, then retry zero or missing counts on additional trackers.
       - name: Run scraper
-        run: python3 scrape_swarm.py torrentlist_combined.json
+        run: python3 scripts/scrape_swarm.py torrentlist_combined.json
         timeout-minutes: 15
 
       # 4 - Fetch previous JSON from data branch so change tracking has the real last scrape
@@ -42,7 +42,7 @@ jobs:
 
       # 5 - Regenerate the JSON; read CSV from num 4, carry forward prev_seeders from the existing JSON for change tracking, write fresh swarm_triage.json with updated stats and timestamp.
       - name: Generate JSON
-        run: python3 generate_json.py swarm_triage.csv
+        run: python3 scripts/generate_json.py swarm_triage.csv
 
       # 6 - Append stats to history log for the trends page
       - name: Append to history log
