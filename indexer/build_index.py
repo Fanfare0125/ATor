@@ -8,11 +8,16 @@ Reads .jsonl.seekable.zst files from metadata_dir, extracts title/author/ISBN
 and cross-references against the byte offsets file to map each record to its
 torrent. Outputs a SQLite database with FTS5 full-text search.
 
+A file is only marked as processed once it has been read to the very end
+(checked against the size recorded in its zstd seek table). A file that is
+truncated or corrupt is rolled back and retried on the next run.
+
 Requires: zstandard (pip install zstandard)
 """
 
 import json
 import sqlite3
+import struct
 import sys
 import os
 import time
@@ -25,13 +30,41 @@ except ImportError:
     sys.exit(1)
 
 
+# Bump when the table layout changes. Databases built with an older layout
+# must be rebuilt (a text primary key can't be converted in place cheaply).
+SCHEMA_VERSION = 2
+
+BATCH_SIZE = 10_000
+READ_CHUNK = 1024 * 1024
+FTS_CHUNK = 1_000_000
+SEEKABLE_MAGIC = 0x8F92EAB1
+
+
+class IncompleteFileError(Exception):
+    """The file ended before all of its data was read."""
+
+
 def create_db(db_path):
     conn = sqlite3.connect(db_path)
+
+    has_records = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='records'"
+    ).fetchone()
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if has_records and version != SCHEMA_VERSION:
+        conn.close()
+        print(f"{db_path} was built with an older table layout (version {version}).")
+        print("Delete it and run the indexer again to rebuild it.")
+        sys.exit(1)
+
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
+    # Integer primary key: rows are appended in order. The old text key
+    # (aacid) meant a random insert into a huge text index for every row.
     conn.execute("""
         CREATE TABLE IF NOT EXISTS records (
-            aacid TEXT PRIMARY KEY,
+            id INTEGER PRIMARY KEY,
+            aacid TEXT,
             title TEXT,
             author TEXT,
             isbn TEXT,
@@ -48,48 +81,161 @@ def create_db(db_path):
         CREATE VIRTUAL TABLE IF NOT EXISTS records_fts USING fts5(
             title, author, isbn, source,
             content=records,
-            content_rowid=rowid
+            content_rowid=id
         )
     """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS process_log (
             filename TEXT PRIMARY KEY,
             records_added INTEGER,
-            processed_at TEXT
+            processed_at TEXT,
+            first_id INTEGER,
+            status TEXT
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    """)
+    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.commit()
     return conn
 
 
-def stream_zst_jsonl(filepath):
-    dctx = zstd.ZstdDecompressor()
+def get_meta(conn, key, default=0):
+    row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return int(row[0]) if row else default
+
+
+def set_meta(conn, key, value):
+    conn.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (key, str(value)))
+
+
+def seek_table_total(filepath):
+    """Total decompressed size recorded in the file's zstd seek table.
+
+    Returns None when the file has no valid seek table (for example because
+    it was cut short, since the table is the last thing in the file).
+    """
+    size = os.path.getsize(filepath)
+    if size < 9 + 8:
+        return None
     with open(filepath, "rb") as f:
-        with dctx.stream_reader(f) as reader:
-            buf = b""
+        f.seek(size - 9)
+        num_frames, descriptor, magic = struct.unpack("<IBI", f.read(9))
+        if magic != SEEKABLE_MAGIC:
+            return None
+        entry_size = 12 if descriptor & 0x80 else 8  # bit 7: per-frame checksum
+        table_len = num_frames * entry_size
+        start = size - 9 - table_len
+        if start < 8:
+            return None
+        f.seek(start)
+        table = f.read(table_len)
+    total = 0
+    for i in range(num_frames):
+        _compressed, decompressed = struct.unpack_from("<II", table, i * entry_size)
+        total += decompressed
+    return total
+
+
+def _parse_line(line, stats):
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        obj = json.loads(line)
+    except ValueError:  # JSONDecodeError and UnicodeDecodeError
+        stats["bad_lines"] += 1
+        return None
+    if not isinstance(obj, dict):
+        stats["bad_lines"] += 1
+        return None
+    return obj
+
+
+def stream_zst_jsonl(filepath, stats=None):
+    """Yield one dict per JSON line.
+
+    Raises IncompleteFileError after the last record if the amount of data
+    read doesn't match the seek table, so callers never mistake a truncated
+    file for a finished one. Unparseable lines are skipped and counted in
+    stats["bad_lines"].
+    """
+    if stats is None:
+        stats = {}
+    stats.setdefault("bad_lines", 0)
+
+    expected = seek_table_total(filepath)
+    dctx = zstd.ZstdDecompressor()
+    total = 0
+    buf = b""
+    with open(filepath, "rb") as f:
+        with dctx.stream_reader(f, read_across_frames=True) as reader:
             while True:
-                chunk = reader.read(1024 * 1024)
+                chunk = reader.read(READ_CHUNK)
                 if not chunk:
                     break
-                buf += chunk
-                while b"\n" in buf:
-                    line, buf = buf.split(b"\n", 1)
-                    line = line.strip()
-                    if line:
-                        try:
-                            yield json.loads(line)
-                        except json.JSONDecodeError:
-                            continue
-            if buf.strip():
-                try:
-                    yield json.loads(buf)
-                except json.JSONDecodeError:
-                    pass
+                total += len(chunk)
+                lines = (buf + chunk).split(b"\n")
+                buf = lines.pop()  # last piece may be an unfinished line
+                for line in lines:
+                    obj = _parse_line(line, stats)
+                    if obj is not None:
+                        yield obj
+
+    obj = _parse_line(buf, stats)
+    if obj is not None:
+        yield obj
+
+    if expected is None:
+        raise IncompleteFileError(
+            "no zstd seek table at the end of the file (file is probably truncated)"
+        )
+    if total != expected:
+        raise IncompleteFileError(
+            f"read {total:,} of {expected:,} bytes (file is truncated or corrupt)"
+        )
+
+
+def to_text(value):
+    """Turn a JSON value into clean text. Lists become 'a; b', never \"['a', 'b']\"."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (list, tuple)):
+        parts = (to_text(v) for v in value)
+        return "; ".join(p for p in parts if p)
+    if isinstance(value, dict):
+        return ""
+    return str(value).strip()
+
+
+def first_text(*values):
+    for value in values:
+        text = to_text(value)
+        if text:
+            return text
+    return ""
+
+
+def to_int(value):
+    if isinstance(value, dict):
+        value = value.get("$numberLong", 0)
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return 0
 
 
 def extract_fields(record, source_type):
-    aacid = record.get("aacid", "")
-    meta = record.get("metadata", {})
+    aacid = to_text(record.get("aacid"))
+    meta = record.get("metadata")
+    if not isinstance(meta, dict):
+        meta = {}
 
     title = ""
     author = ""
@@ -99,47 +245,42 @@ def extract_fields(record, source_type):
     fmt = ""
     md5 = ""
 
-    if "record" in meta:
-        rec = meta["record"]
-        title = rec.get("Title_EN") or rec.get("Title_CZ") or rec.get("title") or ""
-        author = rec.get("Authors") or rec.get("authors") or rec.get("author") or ""
-        isbn = rec.get("isbn") or rec.get("Isbn") or rec.get("ISBN") or ""
+    rec = meta.get("record")
+    if isinstance(rec, dict):
+        title = first_text(rec.get("Title_EN"), rec.get("Title_CZ"), rec.get("title"))
+        author = first_text(rec.get("Authors"), rec.get("authors"), rec.get("author"))
+        isbn = first_text(rec.get("isbn"), rec.get("Isbn"), rec.get("ISBN"))
     else:
-        title = meta.get("Title") or meta.get("title") or meta.get("name") or ""
-        authors = meta.get("Authors") or meta.get("authors") or meta.get("author") or ""
-        if isinstance(authors, list):
-            author = "; ".join(str(a) for a in authors)
-        else:
-            author = str(authors) if authors else ""
-        isbn = meta.get("Isbn") or meta.get("isbn") or meta.get("ISBN") or ""
-        lang = meta.get("Lang") or meta.get("lang") or meta.get("language") or ""
-        size = meta.get("Size") or meta.get("size") or meta.get("filesize") or 0
-        if isinstance(size, dict):
-            size_bytes = int(size.get("$numberLong", 0))
-        else:
-            try:
-                size_bytes = int(size)
-            except (ValueError, TypeError):
-                size_bytes = 0
+        title = first_text(meta.get("Title"), meta.get("title"), meta.get("name"))
+        author = first_text(meta.get("Authors"), meta.get("authors"), meta.get("author"))
+        isbn = first_text(meta.get("Isbn"), meta.get("isbn"), meta.get("ISBN"))
+        lang = first_text(meta.get("Lang"), meta.get("lang"), meta.get("language"))
+        size_bytes = to_int(
+            meta.get("Size") or meta.get("size") or meta.get("filesize") or 0
+        )
 
-        fname = meta.get("LocalFilePath") or meta.get("filename") or meta.get("Download") or ""
+        fname = first_text(
+            meta.get("LocalFilePath"), meta.get("filename"), meta.get("Download")
+        )
         if fname:
             ext = Path(fname).suffix.lower().lstrip(".")
             if ext in ("pdf", "epub", "djvu", "mobi", "azw3", "fb2", "cbr", "cbz", "txt", "doc", "docx"):
                 fmt = ext
 
-        md5 = meta.get("md5") or meta.get("Sha256") or ""
+        # Only a real md5 goes in the md5 column (a sha256 here would never
+        # match the byte offsets lookup and would be stored under the wrong name).
+        md5 = to_text(meta.get("md5"))
 
     return {
         "aacid": aacid,
-        "title": str(title).strip(),
-        "author": str(author).strip(),
-        "isbn": str(isbn).strip(),
-        "lang": str(lang).strip(),
+        "title": title,
+        "author": author,
+        "isbn": isbn,
+        "lang": lang,
         "source": source_type,
         "size_bytes": size_bytes,
         "format": fmt,
-        "md5": str(md5).strip(),
+        "md5": md5,
     }
 
 
@@ -165,17 +306,28 @@ def get_source_type(filename):
 
 
 def load_byte_offsets(metadata_dir, conn):
+    """Fill in torrent/byte_start for each record. Returns False on a read error."""
     bo_files = list(Path(metadata_dir).glob("*byteoffsets*"))
     if not bo_files:
         print("No byte offsets file found — torrent mapping will be skipped")
-        return
+        return True
+
+    # Without this index every UPDATE ... WHERE md5=? scans the whole table.
+    # It is built once here, after the bulk load, which is far cheaper than
+    # keeping it up to date while inserting.
+    print("Building md5 index...")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_records_md5 ON records(md5)")
+    conn.commit()
 
     print(f"Loading byte offsets from {bo_files[0].name}...")
     count = 0
+    ok = True
     batch = []
     try:
         for record in stream_zst_jsonl(bo_files[0]):
             meta = record.get("metadata", {})
+            if not isinstance(meta, dict):
+                continue
             md5 = meta.get("md5", "")
             torrent = meta.get("torrent_filename", "")
             byte_start = meta.get("byte_start", 0)
@@ -191,7 +343,9 @@ def load_byte_offsets(metadata_dir, conn):
                     batch = []
                     print(f"  byte offsets: {count:,} processed", end="\r")
     except Exception as e:
+        ok = False
         print(f"\n    WARNING: byte offsets hit error at {count:,}: {e}")
+        print("    Run the indexer again once the file is complete.")
 
     if batch:
         conn.executemany(
@@ -200,30 +354,68 @@ def load_byte_offsets(metadata_dir, conn):
         )
         conn.commit()
     print(f"  byte offsets: {count:,} total")
+    return ok
+
+
+def insert_batch(conn, batch):
+    conn.executemany(
+        """INSERT INTO records
+           (aacid, title, author, isbn, lang, source, size_bytes, format, md5)
+           VALUES (?,?,?,?,?,?,?,?,?)""",
+        batch,
+    )
+    conn.commit()
+
+
+def is_done(conn, filename):
+    row = conn.execute(
+        "SELECT records_added FROM process_log WHERE filename=? AND status='done'",
+        (filename,),
+    ).fetchone()
+    return row
 
 
 def process_file(filepath, conn):
+    """Index one file. Returns (records_added, ok).
+
+    The file is only logged as done after it was read completely. On any
+    error its rows are removed again so the next run starts it from scratch.
+    """
     filename = filepath.name
     source = get_source_type(filename)
 
     if source == "byteoffsets":
-        return 0
+        return 0, True
 
-    existing = conn.execute(
-        "SELECT records_added FROM process_log WHERE filename=?", (filename,)
-    ).fetchone()
+    existing = is_done(conn, filename)
     if existing:
         print(f"  Skipping {filename} (already processed, {existing[0]:,} records)")
-        return 0
+        return 0, True
 
     print(f"  Processing {filename} ({source})...")
     count = 0
     batch = []
     start = time.time()
+    stats = {"bad_lines": 0}
+    bad_records = 0
 
+    # Rows from this file are the newest ones, so everything with
+    # id >= first_id belongs to it. Stored up front so a crash can be undone.
+    first_id = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM records").fetchone()[0]
+    conn.execute(
+        "INSERT OR REPLACE INTO process_log VALUES (?,?,?,?,?)",
+        (filename, 0, None, first_id, "partial"),
+    )
+    conn.commit()
+
+    error = None
     try:
-        for record in stream_zst_jsonl(filepath):
-            fields = extract_fields(record, source)
+        for record in stream_zst_jsonl(filepath, stats):
+            try:
+                fields = extract_fields(record, source)
+            except Exception:
+                bad_records += 1
+                continue
             if not fields["title"] and not fields["isbn"]:
                 continue
             batch.append((
@@ -232,46 +424,86 @@ def process_file(filepath, conn):
                 fields["size_bytes"], fields["format"], fields["md5"],
             ))
             count += 1
-            if len(batch) >= 10000:
-                conn.executemany(
-                    """INSERT OR IGNORE INTO records
-                       (aacid, title, author, isbn, lang, source, size_bytes, format, md5)
-                       VALUES (?,?,?,?,?,?,?,?,?)""",
-                    batch,
-                )
-                conn.commit()
+            if len(batch) >= BATCH_SIZE:
+                insert_batch(conn, batch)
                 elapsed = time.time() - start
                 rate = count / elapsed if elapsed > 0 else 0
                 print(f"    {count:>12,} records ({rate:,.0f}/sec)", end="\r")
                 batch = []
+        if batch:
+            insert_batch(conn, batch)
     except Exception as e:
-        print(f"\n    WARNING: {filename} hit error at record {count:,}: {e}")
-        print(f"    Saving {count:,} records recovered before the error.")
+        error = e
 
-    if batch:
-        conn.executemany(
-            """INSERT OR IGNORE INTO records
-               (aacid, title, author, isbn, lang, source, size_bytes, format, md5)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
-            batch,
-        )
+    if error is not None:
+        conn.execute("DELETE FROM records WHERE id >= ?", (first_id,))
+        conn.execute("DELETE FROM process_log WHERE filename=?", (filename,))
         conn.commit()
+        print(f"\n    ERROR: {filename} was NOT indexed: {error}")
+        print(f"    Discarded the {count:,} records read before the error; "
+              "it will be retried on the next run.")
+        return 0, False
 
     conn.execute(
-        "INSERT OR REPLACE INTO process_log VALUES (?,?,?)",
-        (filename, count, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+        "UPDATE process_log SET records_added=?, processed_at=?, status='done' WHERE filename=?",
+        (count, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), filename),
     )
     conn.commit()
+    index_new_rows(conn)
+
     elapsed = time.time() - start
     print(f"    {count:>12,} records in {elapsed:.0f}s ({source})")
-    return count
+    if stats["bad_lines"] or bad_records:
+        print(f"    Skipped {stats['bad_lines']:,} unreadable lines "
+              f"and {bad_records:,} records with unexpected structure.")
+    return count, True
+
+
+def index_new_rows(conn):
+    """Add rows that aren't in the search index yet (no full rebuild)."""
+    last = get_meta(conn, "fts_last_id")
+    top = conn.execute("SELECT COALESCE(MAX(id), 0) FROM records").fetchone()[0]
+    if last >= top:
+        return
+    print(f"Adding {top - last:,} id slots to the search index...")
+    while last < top:
+        upto = min(last + FTS_CHUNK, top)
+        conn.execute(
+            """INSERT INTO records_fts(rowid, title, author, isbn, source)
+               SELECT id, title, author, isbn, source
+               FROM records WHERE id > ? AND id <= ?""",
+            (last, upto),
+        )
+        set_meta(conn, "fts_last_id", upto)
+        conn.commit()
+        last = upto
 
 
 def rebuild_fts(conn):
     print("Rebuilding full-text search index...")
     conn.execute("INSERT INTO records_fts(records_fts) VALUES('rebuild')")
+    top = conn.execute("SELECT COALESCE(MAX(id), 0) FROM records").fetchone()[0]
+    set_meta(conn, "fts_last_id", top)
     conn.commit()
     print("FTS index rebuilt.")
+
+
+def recover_partial(conn):
+    """Undo a file that was interrupted (crash, Ctrl+C) during an earlier run."""
+    rows = conn.execute(
+        "SELECT filename, first_id FROM process_log WHERE status != 'done'"
+    ).fetchall()
+    if not rows:
+        return
+    first_id = min(r[1] for r in rows)
+    for filename, _ in rows:
+        print(f"  Last run stopped in the middle of {filename}; starting it again.")
+    conn.execute("DELETE FROM records WHERE id >= ?", (first_id,))
+    conn.execute("DELETE FROM process_log WHERE status != 'done'")
+    conn.commit()
+    if get_meta(conn, "fts_last_id") >= first_id:
+        # Search index already covers rows that were just removed.
+        rebuild_fts(conn)
 
 
 def main():
@@ -295,23 +527,47 @@ def main():
     print(f"Output: {db_path}")
 
     conn = create_db(db_path)
+    recover_partial(conn)
+
+    to_do = [
+        f for f in zst_files
+        if "byteoffsets" not in f.name and not is_done(conn, f.name)
+    ]
+    if to_do:
+        # Bulk loading is much faster without this index; it is rebuilt in
+        # one pass by load_byte_offsets afterwards.
+        conn.execute("DROP INDEX IF EXISTS idx_records_md5")
+        conn.commit()
+
     total = 0
+    failed = []
 
     for f in zst_files:
         if "byteoffsets" in f.name:
             continue
-        added = process_file(f, conn)
+        added, ok = process_file(f, conn)
         total += added
+        if not ok:
+            failed.append(f.name)
 
     print(f"\nTotal records: {total:,}")
 
-    load_byte_offsets(metadata_dir, conn)
+    offsets_ok = load_byte_offsets(metadata_dir, conn)
 
-    rebuild_fts(conn)
+    index_new_rows(conn)
 
     db_size = os.path.getsize(db_path)
     print(f"\nDone. Database: {db_path} ({db_size / 1e9:.1f} GB)")
     print(f"Search with: SELECT * FROM records_fts WHERE records_fts MATCH 'your search terms';")
+
+    if failed or not offsets_ok:
+        print("\nSome files were NOT fully indexed:")
+        for name in failed:
+            print(f"  - {name}")
+        if not offsets_ok:
+            print("  - byte offsets file")
+        print("Fix or re-download them and run the indexer again; finished files are skipped.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
