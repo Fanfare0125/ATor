@@ -61,6 +61,8 @@ function generateBulk() {
   const matching = filtered.filter(r => r.magnet && r.data_size_gb > 0 && !r.obsolete);
   let candidates = matching.slice();
   if (skipDead) candidates = candidates.filter(r => r.danger !== 'dead');
+  if (typeof mySeedSet !== 'undefined' && mySeedSet.size > 0)
+    candidates = candidates.filter(r => !mySeedSet.has(r.btih));
 
   const dOrder = { dead: 0, critical: 1, endangered: 2, healthy: 3, unknown: 4 };
   var sBonus = { 'supply-limited': -2, stable: 0, fragment: 5, gone: 10 };

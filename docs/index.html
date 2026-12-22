@@ -83,6 +83,25 @@
       </ol>
       <p>Or click a status card and <strong>copy</strong> a row.</p>
     </div>
+    <!-- my torrents: seed filter -->
+    <div class="section slim my-torrents" id="my-torrents">
+      <header class="section-head"><span class="icon icon-lg icon-database-zap"></span><div><h2>My Torrents</h2><p id="my-torrents-count"></p></div></header>
+      <p class="my-desc">Upload <code>.torrent</code> files or paste info hashes to filter out what you already seed.</p>
+      <div class="my-drop" id="my-drop">
+        <input type="file" id="my-files" multiple accept=".torrent" hidden>
+        <button type="button" class="btn" id="my-upload-btn">Add .torrent files</button>
+        <span class="my-drop-hint">or drop them here</span>
+      </div>
+      <details class="my-paste-wrap">
+        <summary>Paste info hashes instead</summary>
+        <textarea id="my-paste" rows="3" placeholder="One info hash per line (40-char hex or magnet link)"></textarea>
+        <button type="button" class="btn" id="my-paste-btn">Add hashes</button>
+      </details>
+      <div id="my-actions" style="display:none">
+        <label class="my-hide-label"><input type="checkbox" id="my-hide"> Hide from table &amp; picker</label>
+        <button type="button" class="btn" id="my-clear-btn">Clear all</button>
+      </div>
+    </div>
   </aside>
 
   <!-- every torrent table -->
@@ -173,6 +192,7 @@
 </div>
 
 <script src="js/dashboard/seed-picker.js"></script>
+<script src="js/dashboard/my-torrents.js"></script>
 <script src="js/dashboard/dashboard.js"></script>
 </body>
 </html>

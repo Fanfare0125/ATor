@@ -133,6 +133,7 @@ button.level:focus-visible { outline-offset: -4px; }
 .icon-sprout { mask-image: url('../icons/sprout.svg'); -webkit-mask-image: url('../icons/sprout.svg'); }
 .icon-cog { mask-image: url('../icons/cog.svg'); -webkit-mask-image: url('../icons/cog.svg'); }
 .icon-info { mask-image: url('../icons/info.svg'); -webkit-mask-image: url('../icons/info.svg'); }
+.icon-database-zap { mask-image: url('../icons/database-zap.svg'); -webkit-mask-image: url('../icons/database-zap.svg'); }
 /* each section is own framed block: lit top edge, title band, then content */
 .section { position: relative; padding: 0 16px 16px; background: #0a0810; border: 1px solid var(--border); border-radius: 6px; }
 .section::before { content: ''; position: absolute; inset: -2px -1px auto; height: 3px; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, var(--accent-text), var(--accent) 30%, transparent 85%); }

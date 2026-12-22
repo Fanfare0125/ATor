@@ -42,6 +42,7 @@ async function init() {
     document.getElementById('table-wrap').style.display = '';
     render();
     showPickSource();
+    if (typeof updateMyTorrents === 'function') updateMyTorrents();
   } catch (e) {
     document.getElementById('loading').innerHTML =
       '<div style="color:var(--red)">Failed to load data: ' + e.message +
@@ -74,6 +75,7 @@ function render() {
     if (hasAnnaMin && (r.anna_score < 0 || r.anna_score < annaMin)) return false;
     if (hasAnnaMax && (r.anna_score < 0 || r.anna_score > annaMax)) return false;
     if (search && !r.name.toLowerCase().includes(search)) return false;
+    if (mySeedHide && mySeedSet.size > 0 && mySeedSet.has(r.btih)) return false;
     return true;
   });
 
@@ -167,7 +169,8 @@ function renderPage() {
     var swarmLabel = { fragment: 'fragments', 'supply-limited': 'need seeds', stable: 'stable', gone: 'gone' }[r.swarm_state] || '\u2014';
     var trendBadge = { hemorrhaging: 'badge-hemorrhaging', bleeding: 'badge-bleeding', stable: 'badge-trend-stable', recovering: 'badge-recovering', rallying: 'badge-rallying', 'new': 'badge-trend-new' }[r.trend] || '';
     var trendLabel = r.trend || '\u2014';
-    h += '<tr class="danger-' + r.danger + '">' +
+    var seeded = !mySeedHide && mySeedSet.size > 0 && mySeedSet.has(r.btih);
+    h += '<tr class="danger-' + r.danger + (seeded ? ' seeded' : '') + '">' +
       '<td data-l="Status"><span class="badge badge-' + r.danger + '">' + r.danger + '</span></td>' +
       '<td data-l="Seeders">' + (r.live_seeders >= 0 ? r.live_seeders : '\u2014') + '</td>' +
       '<td data-l="Change">' + chgHtml + '</td>' +
