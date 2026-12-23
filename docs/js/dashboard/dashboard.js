@@ -115,8 +115,8 @@ function sortRows(rows) {
         va = tOrder[a.trend] ?? 3; vb = tOrder[b.trend] ?? 3;
         break;
       case 'delta':
-        va = a.live_seeders >= 0 ? a.live_seeders - a.old_seeders : null;
-        vb = b.live_seeders >= 0 ? b.live_seeders - b.old_seeders : null;
+        va = a.live_seeders >= 0 && a.old_seeders != null ? a.live_seeders - a.old_seeders : null;
+        vb = b.live_seeders >= 0 && b.old_seeders != null ? b.live_seeders - b.old_seeders : null;
         break;
       default: va = a[sortCol]; vb = b[sortCol];
     }
@@ -163,7 +163,7 @@ function renderPage() {
     const prev = r.prev_seeders !== undefined ? r.prev_seeders : r.live_seeders;
     const chg = r.live_seeders >= 0 ? r.live_seeders - prev : null;
     const chgHtml = chg === null ? '\u2014' : chg < 0 ? '<span class="delta-neg">' + chg + '</span>' : chg > 0 ? '<span class="delta-pos">+' + chg + '</span>' : '<span class="delta-zero">\u00B10</span>';
-    const bl = r.live_seeders >= 0 ? r.live_seeders - r.old_seeders : null;
+    const bl = r.live_seeders >= 0 && r.old_seeders != null ? r.live_seeders - r.old_seeders : null;
     const blHtml = bl === null ? '' : bl < 0 ? '<span class="delta-neg">' + bl + '</span>' : bl > 0 ? '<span class="delta-pos">+' + bl + '</span>' : '<span class="delta-zero">\u00B10</span>';
     var swarmBadge = { fragment: 'badge-fragment', 'supply-limited': 'badge-supply', stable: 'badge-stable', gone: 'badge-gone' }[r.swarm_state] || '';
     var swarmLabel = { fragment: 'fragments', 'supply-limited': 'need seeds', stable: 'stable', gone: 'gone' }[r.swarm_state] || '\u2014';
@@ -177,8 +177,8 @@ function renderPage() {
       '<td data-l="Trend"><span class="badge ' + trendBadge + '">' + trendLabel + '</span></td>' +
       '<td data-l="Leechers">' + (r.live_leechers >= 0 ? r.live_leechers : '\u2014') + '</td>' +
       '<td data-l="Swarm"><span class="badge ' + swarmBadge + '">' + swarmLabel + '</span></td>' +
-      '<td data-l="Baseline">' + r.old_seeders + ' ' + blHtml + '</td>' +
-      '<td data-l="Size GB">' + r.data_size_gb + '</td>' +
+      '<td data-l="Baseline">' + (r.old_seeders ?? '\u2014') + ' ' + blHtml + '</td>' +
+      '<td data-l="Size GB">' + (r.data_size_gb ?? '\u2014') + '</td>' +
       '<td data-l="Anna score">' + (r.anna_score >= 0 ? r.anna_score.toFixed(1) : '\u2014') + '</td>' +
       '<td data-l="Source">' + esc(String(r.source ?? '')) + '</td>' +
       '<td class="name-col" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +

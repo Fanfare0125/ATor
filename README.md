@@ -44,21 +44,33 @@ ATor has two faces: a **web dashboard** anyone can use in a browser, and **tools
 
 **[Open the dashboard →](https://Project-ELYX.github.io/ATor/)**
 
-Browse all 25,386 torrents filtered by danger level, source library, and size. Copy magnet links with one click. The **Bulk Seed Generator** picks the most endangered torrents that fit your available disk space: tell it how much room you have, it tells you what to save.
+Filter torrents by danger level, source library, and size. Copy magnet links with one click. The **Bulk Seed Generator** picks the most endangered torrents that fit your available disk space.
+
+ATor supplements the December 2026 catalog with 15 historical records. The scraper checks all 25,520 hashes. The dashboard counts 25,391 active torrents and lists 129 obsolete versions separately.
+
+- The [March 2024 catalog](https://web.archive.org/web/20240324090640id_/https://annas-archive.org/dyn/torrents.json) lists nine Libgen Comics torrents, eight marked obsolete.
+- The [May 2024 catalog](https://web.archive.org/web/20240523102003id_/https://annas-archive.se/dyn/torrents.json) and [June 2024 listing](https://web.archive.org/web/20240610040539/https://annas-archive.org/torrents) identify two earlier versions of `aa_derived_mirror_metadata`. Both are marked obsolete because later versions superseded them. The June listing gives only a rounded size, so its exact byte count remains unknown.
+- The [January 2026 catalog](https://web.archive.org/web/20260111040851id_/https://annas-archive.se/dyn/torrents.json) lists three Spotify data torrents.
+- The external magnet for [Siku Quanshu (四库全书 in Chinese)](https://web.archive.org/web/20251001215307/https://annas-archive.org/torrents#aa_misc_data) has no recorded size or baseline.
+
+Baseline counts come from the linked snapshots. The dashboard shows a dash for missing values and skips torrents of unknown size in size-based suggestions.
 
 ### 🔧 Self-Hosted Tools
 
 <details>
-<summary><strong>Swarm Scraper:</strong> live seeder counts from the tracker</summary>
+<summary><strong>Swarm Scraper:</strong> live seeder counts from public trackers</summary>
 
 ```bash
 git clone https://github.com/Project-ELYX/ATor.git
 cd ATor
-python3 scrape_swarm.py torrentlist_combined.json
-python3 generate_json.py
+python3 scripts/scrape_swarm.py torrentlist_combined.json
+python3 scripts/generate_json.py swarm_triage.csv
 ```
 
-Scrapes UDP tracker data for all 25k torrents (~2 minutes per run). Zero dependencies beyond Python 3.10+. Outputs CSV triage data and regenerates the dashboard JSON.
+Run both commands from the repository root with Python 3.10+ and the standard library.
+The scraper queries four public UDP trackers concurrently. It sends only hashes with zero or missing seeder counts to the additional UDP and HTTP(S) trackers listed in `scripts/trackers.py`. Trackers can see the requested hashes and the caller's IP address.
+
+The scraper keeps the highest count per metric. If no tracker returns a counter, the CSV marks the lookup as `FAILED` and the dashboard shows `unknown`. Dashboard magnets include eight common trackers and up to two additional trackers that reported seeders for that torrent. The CSV, dashboard JSON and history stay in the repository root.
 
 </details>
 
@@ -125,8 +137,10 @@ Sort ascending: lowest score = most urgent. The random jitter spreads volunteers
 
 ```
 ATor/
-├── scrape_swarm.py              # UDP tracker scraper (zero deps)
-├── generate_json.py             # scrape CSV → dashboard JSON
+├── scripts/
+│   ├── scrape_swarm.py          # concurrent scrape and CSV export
+│   ├── trackers.py              # tracker lists, scrape clients and magnets
+│   └── generate_json.py         # scrape CSV → dashboard JSON
 ├── torrentlist_combined.json    # master torrent list
 ├── .github/workflows/           # auto-scrape every 2h
 ├── docs/                         # live dashboard (GitHub Pages)
