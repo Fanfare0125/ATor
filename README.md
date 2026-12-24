@@ -9,7 +9,7 @@
 [![Stars](https://img.shields.io/github/stars/Project-ELYX/ATor?style=flat-square&color=yellow)](https://github.com/Project-ELYX/ATor/stargazers)
 [![Forks](https://img.shields.io/github/forks/Project-ELYX/ATor?style=flat-square)](https://github.com/Project-ELYX/ATor/network/members)
 [![Issues](https://img.shields.io/github/issues/Project-ELYX/ATor?style=flat-square)](https://github.com/Project-ELYX/ATor/issues)
-[![License](https://img.shields.io/badge/license-Public%20Domain-brightgreen?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-Public%20Domain-brightgreen?style=flat-square)](#license)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Auto-scrape](https://img.shields.io/badge/data-updated%20every%202h-orange?style=flat-square)](#auto-scrape)
 
@@ -38,7 +38,7 @@ ATor tracks what's alive, what's dying, and what's already gone.
 
 ## What's here
 
-ATor has two faces: a **web dashboard** anyone can use in a browser, and **tools you run yourself** to scrape, index, and monitor.
+ATor has two faces: a **web dashboard** anyone can use in a browser, and **tools you run yourself** to scrape and index.
 
 ### 🌐 Web Dashboard
 
@@ -144,12 +144,9 @@ ATor/
 ├── torrentlist_combined.json    # master torrent list
 ├── .github/workflows/           # auto-scrape every 2h
 ├── docs/                         # live dashboard (GitHub Pages)
-├── indexer/                     # book search index builder
-│   ├── build_index.py
-│   └── magnets_priorityorder.txt
-└── swarmwatch/                  # system tray seeder monitor
-    ├── swarmwatch.py
-    └── config.ini
+└── indexer/                     # book search index builder
+    ├── build_index.py
+    └── magnets_priorityorder.txt
 ```
 
 ## Contributing
